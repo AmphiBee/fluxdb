@@ -6,6 +6,10 @@
   "license"    : "GPL-2.0-or-later",
   "authors": [
     {
+      "name": "Olivier Gorzalka",
+      "email": "olivier@æmphibee.fr"
+    },
+    {
       "name": "John James Jacoby",
       "email": "johnjamesjacoby@me.com"
     },
@@ -19,8 +23,8 @@
     "source": "https://github.com/stuttter/ludicrousdb"
   },
   "require": {
-    "php": ">=5.2",
-    "composer/installers": "~1.0 || ~2.0"
+    "php": ">=8.2",
+    "composer/installers": "~2.0"
   },
   "require-dev": {
 	  "wp-coding-standards/wpcs": "^3.1",

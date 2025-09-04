@@ -1053,9 +1053,7 @@ class LudicrousDB extends wpdb {
 				$this->timer_start();
 
 				// Maybe check TCP responsiveness
-				$tcp = ! empty( $this->check_tcp_responsiveness )
-					? $this->check_tcp_responsiveness( $host, $port, $timeout )
-					: null;
+				$tcp = $this->check_tcp_responsiveness( $host, $port, $timeout );
 
 				// Connect if necessary or possible
 				if (
@@ -1272,6 +1270,7 @@ class LudicrousDB extends wpdb {
 	 * @return bool|mysqli|resource
 	 */
 	protected function single_db_connect( $dbhname, $host, $user, $password ) {
+		$tcp_cache_key = $host;
 		$this->is_mysql = true;
 
 		// Check client flags
@@ -1296,14 +1295,14 @@ class LudicrousDB extends wpdb {
 			$port_or_socket = substr( $port_or_socket, 1 );
 
 			if ( 0 !== strpos( $port_or_socket, '/' ) ) {
-				$port         = intval( $port_or_socket );
+				$port = (int) $port_or_socket;
 				$maybe_socket = strstr( $port_or_socket, ':' );
 
 				if ( ! empty( $maybe_socket ) ) {
 					$socket = substr( $maybe_socket, 1 );
 				}
 			} else {
-				$socket = $port_or_socket;
+				$socket = strtok( $port_or_socket, ':' );
 			}
 		}
 
@@ -1337,9 +1336,12 @@ class LudicrousDB extends wpdb {
 		// Bail if connection failed
 		if ( ! empty( $this->dbhs[ $dbhname ]->connect_errno ) ) {
 			$this->dbhs[ $dbhname ] = false;
+			$this->tcp_cache_set( $tcp_cache_key, 'down' );
 
 			return false;
 		}
+
+		$this->update_heartbeat( $dbhname );
 	}
 
 	/**
@@ -1401,7 +1403,9 @@ class LudicrousDB extends wpdb {
 
 		$modes_str = implode( ',', $modes );
 
-		mysqli_query( $dbh, "SET SESSION sql_mode='{$modes_str}'" );
+		if ( mysqli_query( $dbh, "SET SESSION sql_mode='{$modes_str}'" ) ) {
+			$this->update_heartbeat( $dbh );
+		}
 	}
 
 	/**
@@ -1426,6 +1430,10 @@ class LudicrousDB extends wpdb {
 		}
 
 		$success = mysqli_select_db( $dbh, $db );
+
+		if ( $success ) {
+			$this->update_heartbeat( $dbh );
+		}
 
 		return $success;
 	}
@@ -1606,8 +1614,9 @@ class LudicrousDB extends wpdb {
 		if (
 			$this->dbh_type_check( $dbh )
 			&&
-			mysqli_ping( $dbh )
+			mysqli_query( $dbh, 'DO 1' ) !== false
 		) {
+			$this->update_heartbeat( $dbh );
 			return true;
 		}
 
@@ -1785,8 +1794,9 @@ class LudicrousDB extends wpdb {
 			&&
 			( $this->last_found_rows_result instanceof mysqli_result )
 		) {
-			$this->result = $this->last_found_rows_result;
-			$elapsed      = 0;
+			$this->result                 = $this->last_found_rows_result;
+			$this->last_found_rows_result = null;
+			$elapsed                      = 0;
 
 		} else {
 			$this->dbh = $this->db_connect( $query );
@@ -1803,13 +1813,29 @@ class LudicrousDB extends wpdb {
 
 			++$this->num_queries;
 
-			if ( preg_match( '/^\s*SELECT\s+([A-Z_]+\s+)*SQL_CALC_FOUND_ROWS\s/i', $query ) ) {
+			$mysql_errno = mysqli_errno( $this->dbh );
+			if ( $mysql_errno && ! empty( $this->check_dbh_heartbeats ) ) {
+				$dbhname = $this->lookup_dbhs_name( $this->dbh );
+
+				if ( ! empty( $dbhname ) ) {
+					$this->dbhname_heartbeats[ $dbhname ]['last_errno'] = $mysql_errno;
+				}
+			}
+
+			// retry the server and all other servers if the connection went away
+			if ( in_array( $mysql_errno, array( 2006, 4031 ), true ) ) {
+				return $this->query( $query );
+			}
+
+			if ( preg_match( '/^\s*SELECT\s+([A-Z_]+\s+)*SQL_CALC_FOUND_ROWS\s/i', $query ) && false !== $this->result ) {
 				if ( false === strpos( $query, 'NO_SELECT_FOUND_ROWS' ) ) {
 					$this->timer_start();
 					$this->last_found_rows_result = $this->_do_query( 'SELECT FOUND_ROWS()', $this->dbh );
 					$elapsed                     += $this->timer_stop();
 					++$this->num_queries;
 					$query .= '; SELECT FOUND_ROWS()';
+				} else {
+					$this->last_found_rows_result = null;
 				}
 			} else {
 				$this->last_found_rows_result = null;
@@ -1833,9 +1859,16 @@ class LudicrousDB extends wpdb {
 		// If there is an error then take note of it
 		if ( $this->dbh_type_check( $this->dbh ) ) {
 			$this->last_error = mysqli_error( $this->dbh );
+		} else {
+			$this->last_error = __( 'Unable to retrieve the error message from MySQL' );
 		}
 
 		if ( ! empty( $this->last_error ) ) {
+			// Clear insert_id on a subsequent failed insert.
+			if ( $this->insert_id && preg_match( '/^\s*(insert|replace)\s/i', $query ) ) {
+				$this->insert_id = 0;
+			}
+
 			$this->print_error( $this->last_error );
 			$retval = false;
 
@@ -1847,7 +1880,7 @@ class LudicrousDB extends wpdb {
 		if ( preg_match( '/^\s*(create|alter|truncate|drop)\s/i', $query ) ) {
 			$retval = $this->result;
 
-		} elseif ( preg_match( '/^\\s*(insert|delete|update|replace|alter) /i', $query ) ) {
+		} elseif ( preg_match( '/^\s*(insert|delete|update|replace|alter) /i', $query ) ) {
 			$this->rows_affected = mysqli_affected_rows( $this->dbh );
 
 			// Take note of the insert_id
@@ -1930,6 +1963,8 @@ class LudicrousDB extends wpdb {
 				throw $exception;
 			}
 		}
+
+		$this->update_heartbeat( $dbh );
 
 		// Maybe log last used to heartbeats
 		if ( ! empty( $this->check_dbh_heartbeats ) ) {
@@ -2122,7 +2157,8 @@ class LudicrousDB extends wpdb {
 	 * @return false|string False on failure. Version number on success.
 	 */
 	public function db_version( $dbh_or_table = false ) {
-		return preg_replace( '/[^0-9.].*/', '', $this->db_server_info( $dbh_or_table ) );
+		$server_info = $this->db_server_info( $dbh_or_table );
+		return $server_info ? preg_replace( '/[^0-9.].*/', '', $server_info, 1 ) : false;
 	}
 
 	/**
@@ -2145,6 +2181,8 @@ class LudicrousDB extends wpdb {
 		}
 
 		$server_info = mysqli_get_server_info( $dbh );
+
+		$this->update_heartbeat( $dbh );
 
 		return $server_info;
 	}
@@ -2274,6 +2312,31 @@ class LudicrousDB extends wpdb {
 	 */
 	public function check_tcp_responsiveness( $host, $port, $float_timeout ) {
 
+		$socket = '';
+
+		// Maybe split host:port:socket into $host and $port and $socket
+		if ( strpos( $host, ':' ) ) {
+			$port_or_socket = strstr( $host, ':' );
+
+			$host           = substr( $host, 0, strpos( $host, ':' ) );
+			$port_or_socket = substr( $port_or_socket, 1 );
+
+			if ( 0 !== strpos( $port_or_socket, '/' ) ) {
+				$port         = (int) $port_or_socket;
+				$maybe_socket = strstr( $port_or_socket, ':' );
+
+				if ( ! empty( $maybe_socket ) ) {
+					$socket = substr( $maybe_socket, 1 );
+				}
+			} else {
+				$socket = $port_or_socket;
+			}
+		}
+
+		if ( ! empty( $socket ) ) {
+			$socket = 'unix://' . $socket;
+		}
+
 		// Get the cache key
 		$cache_key = $this->tcp_get_cache_key( $host, $port );
 
@@ -2291,30 +2354,52 @@ class LudicrousDB extends wpdb {
 			return false;
 		}
 
+		if ( empty( $this->check_tcp_responsiveness ) ) {
+			$this->tcp_responsive = true;
+			return true;
+		}
+
 		// Defaults
 		$errno  = 0;
 		$errstr = '';
 
+		if ( strstr( $host, ':' ) !== false ) {
+			$host = 'unix://' . substr( $host, strpos( $host, ':' ) + 1 );
+			$port = -1;
+		}
+
 		// Try to get a new socket
 		// phpcs:disable
+		if ( empty( $socket ) ) {
+			$check_socket = $this->is_debug()
+				? fsockopen( $host, $port, $errno, $errstr, $float_timeout )
+				: @fsockopen( $host, $port, $errno, $errstr, $float_timeout );
+		} else {
+			$check_socket = $this->is_debug()
+				? fsockopen( $socket, - 1, $errno, $errstr, $float_timeout )
+				: @fsockopen( $socket, - 1, $errno, $errstr, $float_timeout );
+		}
+
 		$socket = $this->is_debug()
 			? fsockopen( $host, $port, $errno, $errstr, $float_timeout )
 			: @fsockopen( $host, $port, $errno, $errstr, $float_timeout );
 		// phpcs:enable
 
 		// No socket
-		if ( false === $socket ) {
+		if ( false === $check_socket ) {
 			$this->tcp_cache_set( $cache_key, 'down' );
+			$this->tcp_responsive = false;
 
 			return "[ > {$float_timeout} ] ({$errno}) '{$errstr}'";
 		}
 
 		// Close the socket
 		// phpcs:ignore
-		fclose( $socket );
+		fclose( $check_socket );
 
 		// Using API
 		$this->tcp_cache_set( $cache_key, 'up' );
+		$this->tcp_responsive = true;
 
 		return true;
 	}
@@ -2365,14 +2450,21 @@ class LudicrousDB extends wpdb {
 	 * @return bool True if we should try to ping the MySQL host, false otherwise.
 	 */
 	public function should_mysql_ping( $dbhname = '' ) {
+		if ( empty( $dbhname ) ) {
+			return false;
+		}
 
 		// Return false if empty handle or checks are disabled
 		if (
 			empty( $dbhname )
 			||
 			empty( $this->check_dbh_heartbeats )
+			&&
+			in_array( mysqli_errno( $this->dbhs[ $dbhname ] ), array( 2006, 4031 ), true )
 		) {
-			return false;
+			if ( empty( $this->check_dbh_heartbeats ) ) {
+				return false;
+			}
 		}
 
 		// Return true if no heartbeat yet
@@ -2384,7 +2476,7 @@ class LudicrousDB extends wpdb {
 		if (
 			! empty( $this->dbhname_heartbeats[ $dbhname ]['last_errno'] )
 			&&
-			( DB_SERVER_GONE_ERROR === $this->dbhname_heartbeats[ $dbhname ]['last_errno'] )
+			( in_array( $this->dbhname_heartbeats[ $dbhname ]['last_errno'], array( 2006, 4031 ), true ) )
 		) {
 
 			// Also clear the last error
@@ -2759,6 +2851,8 @@ class LudicrousDB extends wpdb {
 		return true;
 	}
 
+
+
 	/**
 	 * Delete cached up/down value of current TCP response.
 	 *
@@ -2787,6 +2881,36 @@ class LudicrousDB extends wpdb {
 		}
 
 		return true;
+	}
+
+	/**
+	 * Update the heartbeat
+	 *
+	 * @param string|object $dbhname_or_dbh To update the heartbeat for
+	 *
+	 * @return void
+	 */
+	protected function update_heartbeat( $dbhname_or_dbh ) {
+		if ( ! $this->check_dbh_heartbeats ) {
+			return;
+		}
+
+		if ( is_string( $dbhname_or_dbh ) ) {
+			$dbhname = $dbhname_or_dbh;
+		} else {
+			$dbhname = $this->lookup_dbhs_name( $dbhname_or_dbh );
+		}
+
+		// Set last used for this dbh
+		if ( empty( $dbhname ) ) {
+			return;
+		}
+
+		if ( ! isset( $this->dbhname_heartbeats[ $dbhname ] ) ) {
+			$this->dbhname_heartbeats[ $dbhname ] = array();
+		}
+
+		$this->dbhname_heartbeats[ $dbhname ]['last_used'] = microtime( true );
 	}
 
 	/**
