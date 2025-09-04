@@ -73,6 +73,21 @@ test-all: ## Run tests on all PHP versions
 	$(MAKE) test-php83
 	$(MAKE) test-php84
 
+# Unit Testing with PHPUnit
+test: ## Run PHPUnit tests on PHP 8.2
+	docker-compose run --rm php82 vendor/bin/phpunit
+
+test-coverage: ## Run PHPUnit tests with coverage
+	docker-compose run --rm php82 vendor/bin/phpunit --coverage-text
+
+test-php83-unit: ## Run PHPUnit tests on PHP 8.3
+	docker-compose run --rm php83 vendor/bin/phpunit
+
+test-php84-unit: ## Run PHPUnit tests on PHP 8.4
+	docker-compose run --rm php84 vendor/bin/phpunit
+
+test-unit-all: test test-php83-unit test-php84-unit ## Run PHPUnit tests on all PHP versions
+
 # Database operations
 db-primary: ## Connect to primary MySQL database
 	docker-compose exec mysql-primary mysql -u testuser -ptestpass ludicrousdb_test

@@ -39,3 +39,8 @@ docker-compose.override.yml
 # Development
 .env
 .env.local
+
+wordpress/
+wp-content/
+
+.phpunit.cache/
