@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for LudicrousDB lag detection and replication monitoring
+ * Tests for FluxDB lag detection and replication monitoring
  */
 
 use PHPUnit\Framework\TestCase;
@@ -8,14 +8,14 @@ use WorDBless\BaseTestCase;
 
 class LagDetectionTest extends BaseTestCase {
     
-    private LudicrousDB $ludicrousdb;
+    private FluxDB $fluxdb;
     
     protected function setUp(): void {
         parent::setUp();
-        $this->ludicrousdb = new LudicrousDB();
+        $this->fluxdb = new FluxDB();
         
         // Configure default lag threshold for testing
-        $this->ludicrousdb->default_lag_threshold = 5.0; // 5 seconds
+        $this->fluxdb->default_lag_threshold = 5.0; // 5 seconds
     }
     
     /**
@@ -40,17 +40,17 @@ class LagDetectionTest extends BaseTestCase {
             }
         };
         
-        $this->ludicrousdb->add_callback($lag_callback, 'get_lag');
+        $this->fluxdb->add_callback($lag_callback, 'get_lag');
         
         // Test callback is registered
-        $this->assertArrayHasKey('get_lag', $this->ludicrousdb->ludicrous_callbacks);
-        $this->assertContains($lag_callback, $this->ludicrousdb->ludicrous_callbacks['get_lag']);
+        $this->assertArrayHasKey('get_lag', $this->fluxdb->ludicrous_callbacks);
+        $this->assertContains($lag_callback, $this->fluxdb->ludicrous_callbacks['get_lag']);
         
         // Test callback execution returns lag values
-        $lag1 = $this->ludicrousdb->run_callbacks('get_lag');
+        $lag1 = $this->fluxdb->run_callbacks('get_lag');
         $this->assertEquals(2.5, $lag1);
         
-        $lag2 = $this->ludicrousdb->run_callbacks('get_lag');
+        $lag2 = $this->fluxdb->run_callbacks('get_lag');
         $this->assertEquals(8.0, $lag2);
     }
     
@@ -89,19 +89,19 @@ class LagDetectionTest extends BaseTestCase {
             }
         };
         
-        $this->ludicrousdb->add_callback($cache_callback, 'get_lag_cache');
-        $this->ludicrousdb->add_callback($set_cache_callback, 'set_lag_cache');
+        $this->fluxdb->add_callback($cache_callback, 'get_lag_cache');
+        $this->fluxdb->add_callback($set_cache_callback, 'set_lag_cache');
         
         // Test cache miss
-        $this->ludicrousdb->lag_cache_key = 'test_server:3306';
-        $cached_lag = $this->ludicrousdb->run_callbacks('get_lag_cache');
+        $this->fluxdb->lag_cache_key = 'test_server:3306';
+        $cached_lag = $this->fluxdb->run_callbacks('get_lag_cache');
         $this->assertFalse($cached_lag);
         
         // Simulate setting cache
-        $this->ludicrousdb->run_callbacks('set_lag_cache', 4.2);
+        $this->fluxdb->run_callbacks('set_lag_cache', 4.2);
         
         // Test cache hit
-        $cached_lag = $this->ludicrousdb->run_callbacks('get_lag_cache');
+        $cached_lag = $this->fluxdb->run_callbacks('get_lag_cache');
         $this->assertEquals(4.2, $cached_lag);
     }
     
@@ -110,7 +110,7 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_lag_threshold_comparison(): void {
         // Configure replica with lag threshold
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica1',
             'dataset' => 'global',
             'write' => 0,
@@ -118,7 +118,7 @@ class LagDetectionTest extends BaseTestCase {
             'lag_threshold' => 3.0
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica2',
             'dataset' => 'global',
             'write' => 0,
@@ -127,7 +127,7 @@ class LagDetectionTest extends BaseTestCase {
         ]);
         
         // Test that servers have correct lag thresholds
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
         
         // Both servers should be in priority group 1
         $this->assertArrayHasKey(1, $servers);
@@ -156,20 +156,20 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_ignore_replica_lag(): void {
         // Access private property via reflection
-        $reflection = new ReflectionClass($this->ludicrousdb);
+        $reflection = new ReflectionClass($this->fluxdb);
         $property = $reflection->getProperty('ignore_replica_lag');
         $property->setAccessible(true);
         
         // Test initial state
-        $this->assertFalse($property->getValue($this->ludicrousdb));
+        $this->assertFalse($property->getValue($this->fluxdb));
         
         // Test setting ignore lag
-        $property->setValue($this->ludicrousdb, true);
-        $this->assertTrue($property->getValue($this->ludicrousdb));
+        $property->setValue($this->fluxdb, true);
+        $this->assertTrue($property->getValue($this->fluxdb));
         
         // Test resetting
-        $property->setValue($this->ludicrousdb, false);
-        $this->assertFalse($property->getValue($this->ludicrousdb));
+        $property->setValue($this->fluxdb, false);
+        $this->assertFalse($property->getValue($this->fluxdb));
     }
     
     /**
@@ -177,7 +177,7 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_heartbeat_lag_detection(): void {
         // Enable heartbeat checking
-        $this->ludicrousdb->check_dbh_heartbeats = true;
+        $this->fluxdb->check_dbh_heartbeats = true;
         
         // Mock heartbeat function
         $heartbeat_callback = function($wpdb) {
@@ -191,13 +191,13 @@ class LagDetectionTest extends BaseTestCase {
             return $heartbeat_data['primary_timestamp'] - $heartbeat_data['replica_timestamp'];
         };
         
-        $this->ludicrousdb->add_callback($heartbeat_callback, 'get_lag');
+        $this->fluxdb->add_callback($heartbeat_callback, 'get_lag');
         
-        $lag = $this->ludicrousdb->run_callbacks('get_lag');
+        $lag = $this->fluxdb->run_callbacks('get_lag');
         $this->assertEquals(2.5, $lag);
         
         // Test heartbeat monitoring is enabled
-        $this->assertTrue($this->ludicrousdb->check_dbh_heartbeats);
+        $this->assertTrue($this->fluxdb->check_dbh_heartbeats);
     }
     
     /**
@@ -205,16 +205,16 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_send_reads_to_primaries(): void {
         // Test initial state (should be an array based on source code)
-        $this->assertIsArray($this->ludicrousdb->send_reads_to_primaries);
-        $this->assertEmpty($this->ludicrousdb->send_reads_to_primaries);
+        $this->assertIsArray($this->fluxdb->send_reads_to_primaries);
+        $this->assertEmpty($this->fluxdb->send_reads_to_primaries);
         
         // Enable sending reads to primary (method call)
-        $this->ludicrousdb->send_reads_to_primaries();
-        $this->assertTrue($this->ludicrousdb->send_reads_to_primaries);
+        $this->fluxdb->send_reads_to_primaries();
+        $this->assertTrue($this->fluxdb->send_reads_to_primaries);
         
         // This flag should force all reads to go to write servers
         // In actual usage, this bypasses replica lag concerns
-        $this->assertTrue($this->ludicrousdb->send_reads_to_primaries);
+        $this->assertTrue($this->fluxdb->send_reads_to_primaries);
     }
     
     /**
@@ -241,11 +241,11 @@ class LagDetectionTest extends BaseTestCase {
             return 999.0;
         };
         
-        $this->ludicrousdb->add_callback($cache_callback, 'get_lag');
-        $this->ludicrousdb->add_callback($lag_callback, 'get_lag');
-        $this->ludicrousdb->add_callback($unused_callback, 'get_lag');
+        $this->fluxdb->add_callback($cache_callback, 'get_lag');
+        $this->fluxdb->add_callback($lag_callback, 'get_lag');
+        $this->fluxdb->add_callback($unused_callback, 'get_lag');
         
-        $result = $this->ludicrousdb->run_callbacks('get_lag');
+        $result = $this->fluxdb->run_callbacks('get_lag');
         
         $this->assertEquals(3.7, $result);
         $this->assertEquals(['cache_check', 'lag_detection'], $callback_execution_order);
@@ -256,10 +256,10 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_default_lag_threshold_fallback(): void {
         // Set default lag threshold
-        $this->ludicrousdb->default_lag_threshold = 7.5;
+        $this->fluxdb->default_lag_threshold = 7.5;
         
         // Add replica without specific lag threshold
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica-no-threshold',
             'dataset' => 'global',
             'write' => 0,
@@ -267,11 +267,11 @@ class LagDetectionTest extends BaseTestCase {
             // No lag_threshold specified, should use default
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
         $server = $servers[1][0];
         
         // Should inherit from database_defaults which gets set from default_lag_threshold
-        $expected_threshold = $this->ludicrousdb->database_defaults['lag_threshold'] ?? null;
+        $expected_threshold = $this->fluxdb->database_defaults['lag_threshold'] ?? null;
         
         // The server should have the lag_threshold field available for use
         $this->assertArrayHasKey('lag_threshold', $server);
@@ -291,12 +291,12 @@ class LagDetectionTest extends BaseTestCase {
             return 1.5; // Fallback lag value
         };
         
-        $this->ludicrousdb->add_callback($error_callback, 'get_lag');
-        $this->ludicrousdb->add_callback($fallback_callback, 'get_lag');
+        $this->fluxdb->add_callback($error_callback, 'get_lag');
+        $this->fluxdb->add_callback($fallback_callback, 'get_lag');
         
         // In a real implementation, the error should be caught and the next callback tried
         // For this test, we just verify the callbacks are registered
-        $callbacks = $this->ludicrousdb->ludicrous_callbacks['get_lag'];
+        $callbacks = $this->fluxdb->ludicrous_callbacks['get_lag'];
         $this->assertCount(2, $callbacks);
         $this->assertContains($error_callback, $callbacks);
         $this->assertContains($fallback_callback, $callbacks);
@@ -307,7 +307,7 @@ class LagDetectionTest extends BaseTestCase {
      */
     public function test_lag_threshold_with_priorities(): void {
         // High priority replica with strict threshold
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'fast-replica',
             'dataset' => 'global',
             'write' => 0,
@@ -316,7 +316,7 @@ class LagDetectionTest extends BaseTestCase {
         ]);
         
         // Lower priority replica with relaxed threshold
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'slow-replica',
             'dataset' => 'global',
             'write' => 0,
@@ -324,7 +324,7 @@ class LagDetectionTest extends BaseTestCase {
             'lag_threshold' => 15.0 // More relaxed
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
         
         // Check priority 1 server (fast replica)
         $this->assertArrayHasKey(1, $servers);

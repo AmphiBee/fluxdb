@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-LudicrousDB is a WordPress database drop-in plugin that extends the standard `wpdb` class to support advanced database features including:
+FluxDB is a WordPress database drop-in plugin that extends the standard `wpdb` class to support advanced database features including:
 
 - Database replication and failover
 - Load balancing across multiple database servers  
@@ -16,10 +16,10 @@ LudicrousDB is a WordPress database drop-in plugin that extends the standard `wp
 
 ### Core Components
 
-- `ludicrousdb.php` - Main plugin file that bootstraps LudicrousDB
-- `ludicrousdb/includes/class-ludicrousdb.php` - Main LudicrousDB class extending wpdb
-- `ludicrousdb/includes/functions.php` - Helper functions and constants
-- `ludicrousdb/drop-ins/` - WordPress drop-in files:
+- `fluxdb.php` - Main plugin file that bootstraps FluxDB
+- `fluxdb/includes/class-fluxdb.php` - Main FluxDB class extending wpdb
+- `fluxdb/includes/functions.php` - Helper functions and constants
+- `fluxdb/drop-ins/` - WordPress drop-in files:
   - `db.php` - Bootstrap replacement for `$wpdb` object
   - `db-error.php` - Fatal database error handler
   - `db-config.php` - Database configuration template
@@ -89,13 +89,13 @@ make db-status
 make db-primary
 make db-replica
 
-# Test LudicrousDB functionality
+# Test FluxDB functionality
 docker-compose exec php82 php scripts/test-connection.php
 ```
 
 ## Configuration
 
-LudicrousDB requires configuration through the `add_database()`, `add_table()`, and `add_callback()` methods typically placed in a `db-config.php` file. The configuration defines:
+FluxDB requires configuration through the `add_database()`, `add_table()`, and `add_callback()` methods typically placed in a `db-config.php` file. The configuration defines:
 
 1. Database server connections with host, credentials, and capabilities
 2. Table-to-dataset mappings 
@@ -106,7 +106,7 @@ LudicrousDB requires configuration through the `add_database()`, `add_table()`, 
 
 - Follows WordPress Coding Standards with specific exclusions defined in `phpcs.xml`
 - PHP 5.6+ compatibility required
-- Text domain: `ludicrousdb`
+- Text domain: `fluxdb`
 - Uses WordPress-style documentation blocks
 
 ## Testing
@@ -115,4 +115,4 @@ This project does not include automated tests. Testing should be done manually i
 
 ## Drop-in Installation
 
-LudicrousDB functions as a WordPress drop-in plugin, meaning the `db.php` file must be copied to `wp-content/db.php` to replace the standard WordPress database layer before WordPress loads.
+FluxDB functions as a WordPress drop-in plugin, meaning the `db.php` file must be copied to `wp-content/db.php` to replace the standard WordPress database layer before WordPress loads.

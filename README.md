@@ -1,23 +1,25 @@
-# LudicrousDB
+# FluxDB
 
-LudicrousDB is an advanced database interface for WordPress that supports replication, fail-over, load balancing, and partitioning, based on Automattic's HyperDB drop-in.
+FluxDB is an advanced database interface for WordPress that supports replication, fail-over, load balancing, and partitioning, based on Automattic's HyperDB drop-in.
+
+> **Note:** This project is a fork of [LudicrousDB](https://github.com/stuttter/ludicrousdb), renamed to FluxDB for this implementation.
 
 ## 0. Installation
 
 ### Files
 
-Copy the main `ludicrousdb` plugin folder & its contents to either:
+Copy the main `fluxdb` plugin folder & its contents to either:
 
-* `wp-content/plugins/ludicrousdb/`
-* `wp-content/mu-plugins/ludicrousdb/`
+* `wp-content/plugins/fluxdb/`
+* `wp-content/mu-plugins/fluxdb/`
 
-It does not matter which one; LudicrousDB will figure it out. The folder name should be exactly `ludicrousdb`. Be careful when you do "Download ZIP" from github and unzip.
+It does not matter which one; FluxDB will figure it out. The folder name should be exactly `fluxdb`. Be careful when you do "Download ZIP" from github and unzip.
 
 ### Drop-ins
 
 WordPress supports a few "drop-in" style plugins, used for advanced overriding of a few specific pieces of functionality.
 
-LudicrousDB includes 3 basic database drop-ins:
+FluxDB includes 3 basic database drop-ins:
 
 * `db.php` <-> `wp-content/db.php` - Bootstrap for replacement `$wpdb` object
 * `db-error.php` <-> `wp-content/db-error.php` - Endpoint for fatal database error output to users
@@ -27,15 +29,15 @@ You'll probably want to copy these files to their respective locations, and modi
 
 ## 1. Configuration
 
-LudicrousDB can manage connections to a large number of databases. Queries are distributed to appropriate servers by mapping table names to datasets.
+FluxDB can manage connections to a large number of databases. Queries are distributed to appropriate servers by mapping table names to datasets.
 
 A dataset is defined as a group of tables that are located in the same database. There may be similarly-named databases containing different tables on different servers. There may also be many replicas of a database on different servers. The term "dataset" removes any ambiguity. Consider a dataset as a group of tables that can be mirrored on many servers.
 
-Configuring LudicrousDB involves defining databases and datasets. Defining a database involves specifying the server connection details, the dataset it contains, and its capabilities and priorities for reading and writing. Defining a dataset involves specifying its exact table names or registering one or more callback functions that translate table names to datasets.
+Configuring FluxDB involves defining databases and datasets. Defining a database involves specifying the server connection details, the dataset it contains, and its capabilities and priorities for reading and writing. Defining a dataset involves specifying its exact table names or registering one or more callback functions that translate table names to datasets.
 
 ### Sample Configuration 1: Default Server
 
-This is the most basic way to add a server to LudicrousDB using only the required parameters: host, user, password, name. This adds the DB defined in wp-config.php as a read/write server for the 'global' dataset. (Every table is in 'global' by default.)
+This is the most basic way to add a server to FluxDB using only the required parameters: host, user, password, name. This adds the DB defined in wp-config.php as a read/write server for the 'global' dataset. (Every table is in 'global' by default.)
 
 ```php
 $wpdb->add_database( array(
@@ -142,7 +144,7 @@ $dataset = $callback($table, &$wpdb);
 
 Anything evaluating to false will cause the query to be aborted.
 
-For more complex setups, the callback may be used to overwrite properties of `$wpdb` or variables within `LudicrousDB::connect_db()`. If a callback returns an array, LudicrousDB will extract the array. It should be an associative array and it should include a `$dataset` value corresponding to a database added with `$wpdb->add_database()`. It may also include `$server`, which will be extracted to overwrite the parameters of each randomly selected database server prior to connection. This allows you to dynamically vary parameters such as the host, user, password, database name, lag_threshold and TCP check timeout.
+For more complex setups, the callback may be used to overwrite properties of `$wpdb` or variables within `FluxDB::connect_db()`. If a callback returns an array, FluxDB will extract the array. It should be an associative array and it should include a `$dataset` value corresponding to a database added with `$wpdb->add_database()`. It may also include `$server`, which will be extracted to overwrite the parameters of each randomly selected database server prior to connection. This allows you to dynamically vary parameters such as the host, user, password, database name, lag_threshold and TCP check timeout.
 
 ## 2. Primary & Replica Databases
 
@@ -169,13 +171,13 @@ It might be advantageous to disallow reading from the primary, such as when ther
 'read'  => 0,
 ```
 
-LudicrousDB tracks the tables that it has written since instantiation and sending subsequent read queries to the same server that received the write query. Thus a primary set up this way will still receive read queries, but only subsequent to writes.
+FluxDB tracks the tables that it has written since instantiation and sending subsequent read queries to the same server that received the write query. Thus a primary set up this way will still receive read queries, but only subsequent to writes.
 
 ## 3. Network topology / Datacenter awareness
 
 When your databases are located in separate physical locations there is typically an advantage to connecting to a nearby server instead of a more distant one. The read and write parameters can be used to place servers into logical groups of more or less preferred connections. Lower numbers indicate greater preference.
 
-This configuration instructs LudicrousDB to try reading from one of the local replicas at random. If that replica is unreachable or refuses the connection, the other replica will be tried, followed by the primary, and finally the remote replicas in random order.
+This configuration instructs FluxDB to try reading from one of the local replicas at random. If that replica is unreachable or refuses the connection, the other replica will be tried, followed by the primary, and finally the remote replicas in random order.
 
 ```php
 Local replica 1:   'write' => 0, 'read' => 1,
@@ -199,11 +201,11 @@ There are many ways to achieve different configurations in different locations. 
 
 ## 4. Replication Lag
 
-LudicrousDB accommodates replica lag by making decisions, based on the defined lag threshold. If the lag threshold is not set, it will ignore the replica lag. Otherwise, it will try to find a non-lagged replica, before connecting to a lagged one.
+FluxDB accommodates replica lag by making decisions, based on the defined lag threshold. If the lag threshold is not set, it will ignore the replica lag. Otherwise, it will try to find a non-lagged replica, before connecting to a lagged one.
 
 A replica is considered lagged, if its lag is bigger than the lag threshold you have defined in `$wpdb->default_lag_threshold` or in the per-database settings. You can also rewrite the lag threshold, by returning `$server['lag_threshold']` variable with the 'dataset' group callbacks.
 
-LudicrousDB does not check the lag on the replicas. You have to define two callbacks callbacks to do that:
+FluxDB does not check the lag on the replicas. You have to define two callbacks callbacks to do that:
 
 ```php
 $wpdb->add_callback( $callback, 'get_lag_cache' );

@@ -1,21 +1,21 @@
 <?php
 
 /**
- * Plugin Name:       LudicrousDB (Error)
+ * Plugin Name:       FluxDB (Error)
  * Description:       An advanced database interface for WordPress that supports replication, fail-over, load balancing, and partitioning.
  * Author:            Triple J Software, Inc.
  * License:           GPL v2 or later
- * Plugin URI:        https://github.com/stuttter/ludicrousdb
- * Author URI:        https://github.com/stuttter/ludicrousdb/graphs/contributors
+ * Plugin URI:        https://github.com/stuttter/fluxdb
+ * Author URI:        https://github.com/stuttter/fluxdb/graphs/contributors
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
- * Text Domain:       ludicrousdb
+ * Text Domain:       fluxdb
  * Requires PHP:      7.4
  * Requires at least: 5.0
  * Version:           5.2.0
  */
 
 /**
- * LudicrousDB fatal database error file
+ * FluxDB fatal database error file
  *
  * This file should be copied to WP_CONTENT_DIR/db-error.php and modified to
  * better match your website.
@@ -45,10 +45,10 @@ if ( is_rtl() ) {
 >
 <head>
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
-	<title><?php esc_html_e( 'Database Error', 'ludicrousdb' ); ?></title>
+	<title><?php esc_html_e( 'Database Error', 'fluxdb' ); ?></title>
 </head>
 <body>
-<h1><?php esc_html_e( 'Error establishing a database connection', 'ludicrousdb' ); ?></h1>
+<h1><?php esc_html_e( 'Error establishing a database connection', 'fluxdb' ); ?></h1>
 </body>
 </html>
 <?php

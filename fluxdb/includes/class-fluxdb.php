@@ -1,23 +1,23 @@
 <?php
 
 /**
- * LudicrousDB Class
+ * FluxDB Class
  *
  * This PHPCS error is always a false positive in this file:
  * phpcs:disable WordPress.DB.RestrictedFunctions
  *
- * @package Plugins/LudicrousDB/Class
+ * @package Plugins/FluxDB/Class
  */
 
 // Exit if accessed directly
 defined( 'ABSPATH' ) || exit;
 
 /**
- * The main LudicrousDB class, which extends wpdb
+ * The main FluxDB class, which extends wpdb
  *
  * @since 1.0.0
  */
-class LudicrousDB extends wpdb {
+class FluxDB extends wpdb {
 
 	/**
 	 * The last table that was queried.
@@ -231,9 +231,9 @@ class LudicrousDB extends wpdb {
 	/**
 	 * Name of object TCP cache group.
 	 *
-	 * @var string Default 'ludicrousdb'.
+	 * @var string Default 'fluxdb'.
 	 */
-	public $tcp_cache_group = 'ludicrousdb';
+	public $tcp_cache_group = 'fluxdb';
 
 	/**
 	 * The amount of time to wait before trying again to ping a server.
@@ -1468,7 +1468,7 @@ class LudicrousDB extends wpdb {
 	/**
 	 * Force addslashes() for the escapes
 	 *
-	 * LudicrousDB makes connections when a query is made which is why we can't
+	 * FluxDB makes connections when a query is made which is why we can't
 	 * use mysql_real_escape_string() for escapes
 	 *
 	 * This is also the reason why we don't allow certain charsets.
@@ -1524,7 +1524,7 @@ class LudicrousDB extends wpdb {
 
 		// Exit if charset is not allowed
 		if ( ! in_array( strtolower( $charset ), self::$allowed_charsets, true ) ) {
-			wp_die( "{$charset} charset isn't supported in LudicrousDB for security reasons" );
+			wp_die( "{$charset} charset isn't supported in FluxDB for security reasons" );
 		}
 
 		// Bail if cannot set collation
@@ -1590,7 +1590,7 @@ class LudicrousDB extends wpdb {
 	 * Check that the connection to the database is still up. If not, try
 	 * to reconnect.
 	 *
-	 * This function is called internally by LudicrousDB when a database
+	 * This function is called internally by FluxDB when a database
 	 * connection
 	 *
 	 * If this function is unable to reconnect, it will forcibly die, or if
@@ -1668,20 +1668,20 @@ class LudicrousDB extends wpdb {
 		// Load translations early so that the error message can be translated
 		wp_load_translations_early();
 
-		$message  = '<h1>' . __( 'Error reconnecting to the database', 'ludicrousdb' ) . "</h1>\n";
+		$message  = '<h1>' . __( 'Error reconnecting to the database', 'fluxdb' ) . "</h1>\n";
 		$message .= '<p>' . sprintf(
 			/* translators: %s: database host */
-				__( 'This means that we lost contact with the database server at %s. This could mean your host&#8217;s database server is down.', 'ludicrousdb' ),
+				__( 'This means that we lost contact with the database server at %s. This could mean your host&#8217;s database server is down.', 'fluxdb' ),
 				'<code>' . htmlspecialchars( $this->dbhost, ENT_QUOTES ) . '</code>'
 			) . "</p>\n";
 		$message .= "<ul>\n";
-		$message .= '<li>' . __( 'Are you sure that the database server is running?', 'ludicrousdb' ) . "</li>\n";
-		$message .= '<li>' . __( 'Are you sure that the database server is not under particularly heavy load?', 'ludicrousdb' ) . "</li>\n";
+		$message .= '<li>' . __( 'Are you sure that the database server is running?', 'fluxdb' ) . "</li>\n";
+		$message .= '<li>' . __( 'Are you sure that the database server is not under particularly heavy load?', 'fluxdb' ) . "</li>\n";
 		$message .= "</ul>\n";
 		$message .= '<p>' . sprintf(
 			/* translators: %s: support forums URL */
-				__( 'If you&#8217;re unsure what these terms mean you should probably contact your host. If you still need help you can always visit the <a href="%s">WordPress Support Forums</a>.', 'ludicrousdb' ),
-				__( 'https://wordpress.org/support/', 'ludicrousdb' )
+				__( 'If you&#8217;re unsure what these terms mean you should probably contact your host. If you still need help you can always visit the <a href="%s">WordPress Support Forums</a>.', 'fluxdb' ),
+				__( 'https://wordpress.org/support/', 'fluxdb' )
 			) . "</p>\n";
 
 		// We weren't able to reconnect, so we better bail.
@@ -1742,7 +1742,7 @@ class LudicrousDB extends wpdb {
 			 *
 			 * @param string      null   The filtered return value. Default is null.
 			 * @param string $query Database query.
-			 * @param LudicrousDB &$this Current instance of LudicrousDB, passed by reference.
+			 * @param FluxDB &$this Current instance of FluxDB, passed by reference.
 			 */
 			$retval = apply_filters_ref_array( 'pre_query', array( null, $query, &$this ) );
 			if ( null !== $retval ) {
@@ -1860,7 +1860,7 @@ class LudicrousDB extends wpdb {
 		if ( $this->dbh_type_check( $this->dbh ) ) {
 			$this->last_error = mysqli_error( $this->dbh );
 		} else {
-			$this->last_error = __( 'Unable to retrieve the error message from MySQL', 'ludicrousdb' );
+			$this->last_error = __( 'Unable to retrieve the error message from MySQL', 'fluxdb' );
 		}
 
 		if ( ! empty( $this->last_error ) ) {
@@ -1923,7 +1923,7 @@ class LudicrousDB extends wpdb {
 			 * @since 4.0.0
 			 *
 			 * @param string $query Database query.
-			 * @param LudicrousDB &$this Current instance of LudicrousDB, passed by reference.
+			 * @param FluxDB &$this Current instance of FluxDB, passed by reference.
 			 */
 			do_action_ref_array( 'queried', array( $query, &$this ) );
 		}
@@ -2033,7 +2033,7 @@ class LudicrousDB extends wpdb {
 		$mysql_version = preg_replace( '|[^0-9\.]|', '', $this->db_version( $dbh_or_table ) );
 		if ( version_compare( $mysql_version, $required_mysql_version, '<' ) ) {
 			// translators: 1. WordPress version, 2. MySql Version.
-			return new WP_Error( 'database_version', sprintf( __( '<strong>ERROR</strong>: WordPress %1$s requires MySQL %2$s or higher', 'ludicrousdb' ), $wp_version, $required_mysql_version ) );
+			return new WP_Error( 'database_version', sprintf( __( '<strong>ERROR</strong>: WordPress %1$s requires MySQL %2$s or higher', 'fluxdb' ), $wp_version, $required_mysql_version ) );
 		}
 	}
 
@@ -2529,7 +2529,7 @@ class LudicrousDB extends wpdb {
 	/**
 	 * Retrieves the character set for a database table.
 	 *
-	 * NOTE: This must be called after LudicrousDB::db_connect, so
+	 * NOTE: This must be called after FluxDB::db_connect, so
 	 *       that wpdb::dbh is set correctly.
 	 *
 	 * @param string $table Table name
@@ -2643,7 +2643,7 @@ class LudicrousDB extends wpdb {
 	 * string encoding. Classes that extend wpdb can override this function
 	 * without needing to copy/paste all of wpdb::strip_invalid_text().
 	 *
-	 * NOTE: This must be called after LudicrousDB::db_connect, so
+	 * NOTE: This must be called after FluxDB::db_connect, so
 	 *       that wpdb::dbh is set correctly.
 	 *
 	 * @since 1.0.0
@@ -2683,7 +2683,7 @@ class LudicrousDB extends wpdb {
 	 *
 	 * @since 5.2.0
 	 *
-	 * @see    https://github.com/stuttter/ludicrousdb/issues/126
+	 * @see    https://github.com/stuttter/fluxdb/issues/126
 	 * @uses   wp_start_object_cache() If available, to start the object cache.
 	 * @static var bool $started True if started. False if not.
 	 */

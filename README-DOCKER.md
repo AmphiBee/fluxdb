@@ -1,6 +1,6 @@
-# LudicrousDB Docker Development Environment
+# FluxDB Docker Development Environment
 
-This Docker setup provides a comprehensive development environment for LudicrousDB with support for PHP 8.2, 8.3, and 8.4, along with MySQL replication testing.
+This Docker setup provides a comprehensive development environment for FluxDB with support for PHP 8.2, 8.3, and 8.4, along with MySQL replication testing.
 
 ## Quick Start
 
@@ -77,7 +77,7 @@ make shell-php84    # PHP 8.4 shell
 make shell-mysql    # MySQL shell
 ```
 
-## Testing LudicrousDB
+## Testing FluxDB
 
 ### Connection Test
 ```bash
@@ -167,7 +167,7 @@ make up
 - `docker-compose.yml`: Main Docker Compose configuration
 - `docker/php/conf.d/custom.ini`: PHP configuration
 - `docker/mysql/init/01-setup-replication.sql`: MySQL initialization
-- `scripts/test-db-config.php`: Sample LudicrousDB configuration
+- `scripts/test-db-config.php`: Sample FluxDB configuration
 - `scripts/test-connection.php`: Connection testing script
 
 ## CI Pipeline

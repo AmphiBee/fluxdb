@@ -1,7 +1,7 @@
 <?php
 
 /**
- * LudicrousDB configuration file
+ * FluxDB configuration file
  *
  * This file should be copied to ABSPATH/db-config.php and modified to suit your
  * database environment. This file comes with a basic configuration by default.
@@ -80,12 +80,12 @@ $wpdb->check_tcp_responsiveness = true;
 /**
  * The cache group that is used to store TCP responsiveness.
  *
- * Default: ludicrousdb
+ * Default: fluxdb
  */
-$wpdb->cache_group = 'ludicrousdb';
+$wpdb->cache_group = 'fluxdb';
 
 /**
- * This is the most basic way to add a server to LudicrousDB using only the
+ * This is the most basic way to add a server to FluxDB using only the
  * required parameters: host, user, password, name.
  * This adds the DB defined in wp-config.php as a read/write server for
  * the 'global' dataset. (Every table is in 'global' by default.)

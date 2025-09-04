@@ -1,16 +1,16 @@
 <?php
 
 /**
- * LudicrousDB Functions
+ * FluxDB Functions
  *
- * @package Plugins/LudicrousDB/Functions
+ * @package Plugins/FluxDB/Functions
  */
 
 // Exit if accessed directly
 defined( 'ABSPATH' ) || exit;
 
 /**
- * Set the default constants for LudicrousDB
+ * Set the default constants for FluxDB
  *
  * @since 3.0.0
  */
@@ -58,7 +58,7 @@ function ldb_add_db_table( $dataset, $table ) {
  *
  * This is backwards-compatible with a procedural config style.
  *
- * lhost, part, and dc were removed from LudicrousDB because the read and write
+ * lhost, part, and dc were removed from FluxDB because the read and write
  * parameters provide enough power to achieve the desired effects via config.
  *
  * @param  string $dataset  Dataset:          The name of the dataset. Just use "global" if you don't need horizontal partitioning.
@@ -75,7 +75,7 @@ function ldb_add_db_table( $dataset, $table ) {
  */
 function ldb_add_db_server( $dataset, $part, $dc, $read, $write, $host, $lhost, $name, $user, $password, $timeout = 0.2 ) {
 
-	// dc is not used in LudicrousDB. This produces the desired effect of
+	// dc is not used in FluxDB. This produces the desired effect of
 	// trying to connect to local servers before remote servers. Also
 	// increases time allowed for TCP responsiveness check.
 	if ( ! empty( $dc ) && ( defined( 'DATACENTER' ) && ( DATACENTER !== $dc ) ) ) {
@@ -98,7 +98,7 @@ function ldb_add_db_server( $dataset, $part, $dc, $read, $write, $host, $lhost, 
 	// Current datacenter
 	if ( defined( 'DATACENTER' ) && ( DATACENTER === $dc ) ) {
 
-		// lhost is not used in LudicrousDB. This configures LudicrousDB with an
+		// lhost is not used in FluxDB. This configures FluxDB with an
 		// additional server to represent the local hostname so it tries to
 		// connect over the private interface before the public one.
 		if ( ! empty( $lhost ) ) {

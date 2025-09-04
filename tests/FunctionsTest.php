@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for LudicrousDB utility functions
+ * Tests for FluxDB utility functions
  */
 
 use PHPUnit\Framework\TestCase;
@@ -32,9 +32,9 @@ class FunctionsTest extends BaseTestCase {
     }
     
     /**
-     * Test that LudicrousDB test constant is set
+     * Test that FluxDB test constant is set
      */
-    public function test_ludicrousdb_test_constant(): void {
+    public function test_fluxdb_test_constant(): void {
         $this->assertTrue( defined( 'LUDICROUSDB_TEST' ) );
         $this->assertTrue( LUDICROUSDB_TEST );
     }
@@ -59,7 +59,7 @@ class FunctionsTest extends BaseTestCase {
         
         // Just test that the class exists, don't instantiate it since it might require mysqli
         // which isn't available in WorDBless test environment
-        $this->assertTrue( is_subclass_of( 'LudicrousDB', 'wpdb' ) );
+        $this->assertTrue( is_subclass_of( 'FluxDB', 'wpdb' ) );
     }
     
     /**
@@ -93,7 +93,7 @@ class FunctionsTest extends BaseTestCase {
      */
     public function test_translation_functions(): void {
         // Test basic translation function
-        $translated = __( 'Test string', 'ludicrousdb' );
+        $translated = __( 'Test string', 'fluxdb' );
         $this->assertIsString( $translated );
         
         // In WorDBless, translations aren't loaded, so it should return the original string
@@ -101,7 +101,7 @@ class FunctionsTest extends BaseTestCase {
         
         // Test sprintf translation
         if ( function_exists( 'sprintf' ) ) {
-            $formatted = sprintf( __( 'Test %s', 'ludicrousdb' ), 'value' );
+            $formatted = sprintf( __( 'Test %s', 'fluxdb' ), 'value' );
             $this->assertEquals( 'Test value', $formatted );
         }
     }

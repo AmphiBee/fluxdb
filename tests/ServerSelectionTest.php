@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for LudicrousDB server selection and routing functionality
+ * Tests for FluxDB server selection and routing functionality
  */
 
 use PHPUnit\Framework\TestCase;
@@ -8,11 +8,11 @@ use WorDBless\BaseTestCase;
 
 class ServerSelectionTest extends BaseTestCase {
     
-    private LudicrousDB $ludicrousdb;
+    private FluxDB $fluxdb;
     
     protected function setUp(): void {
         parent::setUp();
-        $this->ludicrousdb = new LudicrousDB();
+        $this->fluxdb = new FluxDB();
     }
     
     /**
@@ -20,7 +20,7 @@ class ServerSelectionTest extends BaseTestCase {
      */
     public function test_read_server_selection(): void {
         // Add primary and replica servers
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'primary-host',
             'user' => 'user',
             'password' => 'pass',
@@ -30,7 +30,7 @@ class ServerSelectionTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica-host',
             'user' => 'user',
             'password' => 'pass',
@@ -41,18 +41,18 @@ class ServerSelectionTest extends BaseTestCase {
         ]);
         
         // Test table extraction from query
-        $reflection = new ReflectionClass($this->ludicrousdb);
+        $reflection = new ReflectionClass($this->fluxdb);
         $method = $reflection->getMethod('get_table_from_query');
         $method->setAccessible(true);
         
-        $table = $method->invoke($this->ludicrousdb, 'SELECT * FROM wp_posts WHERE ID = 1');
+        $table = $method->invoke($this->fluxdb, 'SELECT * FROM wp_posts WHERE ID = 1');
         $this->assertEquals('wp_posts', $table);
         
         // Test different query formats
-        $table = $method->invoke($this->ludicrousdb, 'SELECT count(*) FROM `wp_users`');
+        $table = $method->invoke($this->fluxdb, 'SELECT count(*) FROM `wp_users`');
         $this->assertEquals('wp_users', $table);
         
-        $table = $method->invoke($this->ludicrousdb, 'select id from wp_options limit 1');
+        $table = $method->invoke($this->fluxdb, 'select id from wp_options limit 1');
         $this->assertEquals('wp_options', $table);
     }
     
@@ -60,7 +60,7 @@ class ServerSelectionTest extends BaseTestCase {
      * Test write server selection
      */
     public function test_write_server_selection(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'primary-host',
             'user' => 'user',
             'password' => 'pass',
@@ -70,7 +70,7 @@ class ServerSelectionTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica-host',
             'user' => 'user',
             'password' => 'pass',
@@ -81,10 +81,10 @@ class ServerSelectionTest extends BaseTestCase {
         ]);
         
         // Test write query detection
-        $this->assertTrue($this->ludicrousdb->is_write_query('INSERT INTO wp_posts VALUES (1, "test")'));
-        $this->assertTrue($this->ludicrousdb->is_write_query('UPDATE wp_posts SET title = "new" WHERE id = 1'));
-        $this->assertTrue($this->ludicrousdb->is_write_query('DELETE FROM wp_posts WHERE id = 1'));
-        $this->assertFalse($this->ludicrousdb->is_write_query('SELECT * FROM wp_posts'));
+        $this->assertTrue($this->fluxdb->is_write_query('INSERT INTO wp_posts VALUES (1, "test")'));
+        $this->assertTrue($this->fluxdb->is_write_query('UPDATE wp_posts SET title = "new" WHERE id = 1'));
+        $this->assertTrue($this->fluxdb->is_write_query('DELETE FROM wp_posts WHERE id = 1'));
+        $this->assertFalse($this->fluxdb->is_write_query('SELECT * FROM wp_posts'));
     }
     
     /**
@@ -92,14 +92,14 @@ class ServerSelectionTest extends BaseTestCase {
      */
     public function test_dataset_determination_with_callbacks(): void {
         // Add dataset-specific servers
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'global-host',
             'dataset' => 'global',
             'write' => 1,
             'read' => 1,
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'blog-host',
             'dataset' => 'blog',
             'write' => 1,
@@ -107,7 +107,7 @@ class ServerSelectionTest extends BaseTestCase {
         ]);
         
         // Add callback to route blog tables to blog dataset
-        $this->ludicrousdb->add_callback(function($table) {
+        $this->fluxdb->add_callback(function($table) {
             if (preg_match('/^wp_\d+_/', $table)) {
                 return 'blog';
             }
@@ -115,10 +115,10 @@ class ServerSelectionTest extends BaseTestCase {
         }, 'dataset');
         
         // Test callback execution
-        $result = $this->ludicrousdb->run_callbacks('dataset', 'wp_123_posts');
+        $result = $this->fluxdb->run_callbacks('dataset', 'wp_123_posts');
         $this->assertEquals('blog', $result);
         
-        $result = $this->ludicrousdb->run_callbacks('dataset', 'wp_posts');
+        $result = $this->fluxdb->run_callbacks('dataset', 'wp_posts');
         $this->assertNull($result); // Should return null for global tables
     }
     
@@ -126,15 +126,15 @@ class ServerSelectionTest extends BaseTestCase {
      * Test table-specific dataset mapping
      */
     public function test_table_specific_dataset_mapping(): void {
-        $this->ludicrousdb->add_table('users_dataset', 'wp_users');
-        $this->ludicrousdb->add_table('users_dataset', 'wp_usermeta');
+        $this->fluxdb->add_table('users_dataset', 'wp_users');
+        $this->fluxdb->add_table('users_dataset', 'wp_usermeta');
         
         // Test direct table mapping
-        $this->assertEquals('users_dataset', $this->ludicrousdb->ludicrous_tables['wp_users']);
-        $this->assertEquals('users_dataset', $this->ludicrousdb->ludicrous_tables['wp_usermeta']);
+        $this->assertEquals('users_dataset', $this->fluxdb->ludicrous_tables['wp_users']);
+        $this->assertEquals('users_dataset', $this->fluxdb->ludicrous_tables['wp_usermeta']);
         
         // Test table not mapped
-        $this->assertArrayNotHasKey('wp_posts', $this->ludicrousdb->ludicrous_tables);
+        $this->assertArrayNotHasKey('wp_posts', $this->fluxdb->ludicrous_tables);
     }
     
     /**
@@ -142,28 +142,28 @@ class ServerSelectionTest extends BaseTestCase {
      */
     public function test_server_priority_selection(): void {
         // Add servers with different priorities
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'high-priority',
             'dataset' => 'global',
             'write' => 1, // Priority 1 (high)
             'read' => 1,
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'medium-priority',
             'dataset' => 'global',
             'write' => 2, // Priority 2 (medium)
             'read' => 2,
         ]);
         
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'low-priority',
             'dataset' => 'global',
             'write' => 3, // Priority 3 (low)
             'read' => 3,
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         
         // Should have servers organized by priority
         $this->assertArrayHasKey(1, $servers);
@@ -183,24 +183,24 @@ class ServerSelectionTest extends BaseTestCase {
         $execution_order = [];
         
         // First callback returns null (continue)
-        $this->ludicrousdb->add_callback(function() use (&$execution_order) {
+        $this->fluxdb->add_callback(function() use (&$execution_order) {
             $execution_order[] = 'first';
             return null;
         }, 'test');
         
         // Second callback returns a value (stop)
-        $this->ludicrousdb->add_callback(function() use (&$execution_order) {
+        $this->fluxdb->add_callback(function() use (&$execution_order) {
             $execution_order[] = 'second';
             return 'result';
         }, 'test');
         
         // Third callback should not be executed
-        $this->ludicrousdb->add_callback(function() use (&$execution_order) {
+        $this->fluxdb->add_callback(function() use (&$execution_order) {
             $execution_order[] = 'third';
             return 'should_not_execute';
         }, 'test');
         
-        $result = $this->ludicrousdb->run_callbacks('test');
+        $result = $this->fluxdb->run_callbacks('test');
         
         $this->assertEquals('result', $result);
         $this->assertEquals(['first', 'second'], $execution_order);
@@ -210,16 +210,16 @@ class ServerSelectionTest extends BaseTestCase {
      * Test fallback to wpdb behavior when no servers configured
      */
     public function test_fallback_to_wpdb(): void {
-        // Don't add any LudicrousDB servers
+        // Don't add any FluxDB servers
         // The class should fall back to normal wpdb behavior
         
         // Test that ludicrous_servers is empty
-        $this->assertEmpty($this->ludicrousdb->ludicrous_servers);
+        $this->assertEmpty($this->fluxdb->ludicrous_servers);
         
         // Test basic functionality still works (inherited from wpdb)
-        $this->assertInstanceOf('wpdb', $this->ludicrousdb);
-        $this->assertTrue(method_exists($this->ludicrousdb, 'prepare'));
-        $this->assertTrue(method_exists($this->ludicrousdb, 'query'));
+        $this->assertInstanceOf('wpdb', $this->fluxdb);
+        $this->assertTrue(method_exists($this->fluxdb, 'prepare'));
+        $this->assertTrue(method_exists($this->fluxdb, 'query'));
     }
     
     /**
@@ -230,7 +230,7 @@ class ServerSelectionTest extends BaseTestCase {
         $datasets = ['global', 'users', 'logs', 'analytics'];
         
         foreach ($datasets as $dataset) {
-            $this->ludicrousdb->add_database([
+            $this->fluxdb->add_database([
                 'host' => "$dataset-host",
                 'dataset' => $dataset,
                 'write' => 1,
@@ -240,26 +240,26 @@ class ServerSelectionTest extends BaseTestCase {
         
         // Test that all datasets are configured
         foreach ($datasets as $dataset) {
-            $this->assertArrayHasKey($dataset, $this->ludicrousdb->ludicrous_servers);
+            $this->assertArrayHasKey($dataset, $this->fluxdb->ludicrous_servers);
         }
         
         // Add table mappings
-        $this->ludicrousdb->add_table('users', 'wp_users');
-        $this->ludicrousdb->add_table('users', 'wp_usermeta');
-        $this->ludicrousdb->add_table('logs', 'wp_logs');
-        $this->ludicrousdb->add_table('analytics', 'wp_analytics');
+        $this->fluxdb->add_table('users', 'wp_users');
+        $this->fluxdb->add_table('users', 'wp_usermeta');
+        $this->fluxdb->add_table('logs', 'wp_logs');
+        $this->fluxdb->add_table('analytics', 'wp_analytics');
         
         // Test mappings
-        $this->assertEquals('users', $this->ludicrousdb->ludicrous_tables['wp_users']);
-        $this->assertEquals('logs', $this->ludicrousdb->ludicrous_tables['wp_logs']);
-        $this->assertEquals('analytics', $this->ludicrousdb->ludicrous_tables['wp_analytics']);
+        $this->assertEquals('users', $this->fluxdb->ludicrous_tables['wp_users']);
+        $this->assertEquals('logs', $this->fluxdb->ludicrous_tables['wp_logs']);
+        $this->assertEquals('analytics', $this->fluxdb->ludicrous_tables['wp_analytics']);
     }
     
     /**
      * Test lag threshold configuration
      */
     public function test_lag_threshold_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'replica-with-lag-threshold',
             'dataset' => 'global',
             'write' => 0,
@@ -267,7 +267,7 @@ class ServerSelectionTest extends BaseTestCase {
             'lag_threshold' => 10.0, // 10 seconds
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
         $replica_server = $servers[1][0]; // Priority 1, first server
         
         $this->assertEquals(10.0, $replica_server['lag_threshold']);
@@ -279,7 +279,7 @@ class ServerSelectionTest extends BaseTestCase {
      * Test Unix socket connection configuration
      */
     public function test_unix_socket_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'localhost',
             'socket' => '/var/run/mysqld/mysqld.sock',
             'dataset' => 'global',
@@ -287,7 +287,7 @@ class ServerSelectionTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertEquals('/var/run/mysqld/mysqld.sock', $server['socket']);

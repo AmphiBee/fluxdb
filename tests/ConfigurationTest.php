@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for LudicrousDB configuration functionality
+ * Tests for FluxDB configuration functionality
  * Based on the test-db-config.php script
  */
 
@@ -9,11 +9,11 @@ use WorDBless\BaseTestCase;
 
 class ConfigurationTest extends BaseTestCase {
     
-    private LudicrousDB $ludicrousdb;
+    private FluxDB $fluxdb;
     
     protected function setUp(): void {
         parent::setUp();
-        $this->ludicrousdb = new LudicrousDB();
+        $this->fluxdb = new FluxDB();
     }
     
     /**
@@ -24,25 +24,25 @@ class ConfigurationTest extends BaseTestCase {
             'host'     => 'mysql-primary:3306',
             'user'     => 'testuser',
             'password' => 'testpass',
-            'name'     => 'ludicrousdb_test',
+            'name'     => 'fluxdb_test',
             'dataset'  => 'global',
             'write'    => 1,
             'read'     => 1,
         ];
         
-        $this->ludicrousdb->add_database( $primary_config );
+        $this->fluxdb->add_database( $primary_config );
         
-        $this->assertArrayHasKey( 'global', $this->ludicrousdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'write', $this->ludicrousdb->ludicrous_servers['global'] );
-        $this->assertArrayHasKey( 'read', $this->ludicrousdb->ludicrous_servers['global'] );
+        $this->assertArrayHasKey( 'global', $this->fluxdb->ludicrous_servers );
+        $this->assertArrayHasKey( 'write', $this->fluxdb->ludicrous_servers['global'] );
+        $this->assertArrayHasKey( 'read', $this->fluxdb->ludicrous_servers['global'] );
         
         // Check write configuration
-        $write_servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $write_servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $this->assertIsArray( $write_servers );
         $this->assertArrayHasKey( 1, $write_servers );
         
         // Check read configuration
-        $read_servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $read_servers = $this->fluxdb->ludicrous_servers['global']['read'];
         $this->assertIsArray( $read_servers );
         $this->assertArrayHasKey( 1, $read_servers );
     }
@@ -55,17 +55,17 @@ class ConfigurationTest extends BaseTestCase {
             'host'          => 'mysql-replica:3306',
             'user'          => 'testuser',
             'password'      => 'testpass',
-            'name'          => 'ludicrousdb_test',
+            'name'          => 'fluxdb_test',
             'dataset'       => 'global',
             'write'         => 0,
             'read'          => 1,
             'lag_threshold' => 5,
         ];
         
-        $this->ludicrousdb->add_database( $replica_config );
+        $this->fluxdb->add_database( $replica_config );
         
         // Check that replica is configured for read only
-        $read_servers = $this->ludicrousdb->ludicrous_servers['global']['read'];
+        $read_servers = $this->fluxdb->ludicrous_servers['global']['read'];
         $this->assertIsArray( $read_servers );
         $this->assertArrayHasKey( 1, $read_servers );
         
@@ -80,15 +80,15 @@ class ConfigurationTest extends BaseTestCase {
      * Test TCP responsiveness and heartbeat settings
      */
     public function test_tcp_and_heartbeat_settings(): void {
-        $this->ludicrousdb->check_tcp_responsiveness = true;
-        $this->ludicrousdb->check_dbh_heartbeats = true;
-        $this->ludicrousdb->default_lag_threshold = 10;
-        $this->ludicrousdb->save_queries = true;
+        $this->fluxdb->check_tcp_responsiveness = true;
+        $this->fluxdb->check_dbh_heartbeats = true;
+        $this->fluxdb->default_lag_threshold = 10;
+        $this->fluxdb->save_queries = true;
         
-        $this->assertTrue( $this->ludicrousdb->check_tcp_responsiveness );
-        $this->assertTrue( $this->ludicrousdb->check_dbh_heartbeats );
-        $this->assertEquals( 10, $this->ludicrousdb->default_lag_threshold );
-        $this->assertTrue( $this->ludicrousdb->save_queries );
+        $this->assertTrue( $this->fluxdb->check_tcp_responsiveness );
+        $this->assertTrue( $this->fluxdb->check_dbh_heartbeats );
+        $this->assertEquals( 10, $this->fluxdb->default_lag_threshold );
+        $this->assertTrue( $this->fluxdb->save_queries );
     }
     
     /**
@@ -100,7 +100,7 @@ class ConfigurationTest extends BaseTestCase {
             /**
              * Simple in-memory lag cache implementation for testing
              *
-             * @param LudicrousDB $wpdb The LudicrousDB instance.
+             * @param FluxDB $wpdb The FluxDB instance.
              * @return float|false The cached lag value or false if not cached.
              */
             function get_lag_cache( $wpdb ) {
@@ -119,10 +119,10 @@ class ConfigurationTest extends BaseTestCase {
             }
         }
         
-        $this->ludicrousdb->add_callback( 'get_lag_cache', 'get_lag_cache' );
+        $this->fluxdb->add_callback( 'get_lag_cache', 'get_lag_cache' );
         
-        $this->assertArrayHasKey( 'get_lag_cache', $this->ludicrousdb->ludicrous_callbacks );
-        $this->assertContains( 'get_lag_cache', $this->ludicrousdb->ludicrous_callbacks['get_lag_cache'] );
+        $this->assertArrayHasKey( 'get_lag_cache', $this->fluxdb->ludicrous_callbacks );
+        $this->assertContains( 'get_lag_cache', $this->fluxdb->ludicrous_callbacks['get_lag_cache'] );
     }
     
     /**
@@ -134,7 +134,7 @@ class ConfigurationTest extends BaseTestCase {
             /**
              * Simple lag detection using heartbeat table
              *
-             * @param LudicrousDB $wpdb The LudicrousDB instance.
+             * @param FluxDB $wpdb The FluxDB instance.
              * @return float|false The lag in seconds or false if unable to detect.
              */
             function get_lag( $wpdb ) {
@@ -143,10 +143,10 @@ class ConfigurationTest extends BaseTestCase {
             }
         }
         
-        $this->ludicrousdb->add_callback( 'get_lag', 'get_lag' );
+        $this->fluxdb->add_callback( 'get_lag', 'get_lag' );
         
-        $this->assertArrayHasKey( 'get_lag', $this->ludicrousdb->ludicrous_callbacks );
-        $this->assertContains( 'get_lag', $this->ludicrousdb->ludicrous_callbacks['get_lag'] );
+        $this->assertArrayHasKey( 'get_lag', $this->fluxdb->ludicrous_callbacks );
+        $this->assertContains( 'get_lag', $this->fluxdb->ludicrous_callbacks['get_lag'] );
     }
     
     /**
@@ -159,7 +159,7 @@ class ConfigurationTest extends BaseTestCase {
              * Example callback to route certain tables to different datasets
              *
              * @param string      $table The table name.
-             * @param LudicrousDB $wpdb  The LudicrousDB instance (unused in this example).
+             * @param FluxDB $wpdb  The FluxDB instance (unused in this example).
              * @return string The dataset name.
              */
             function determine_dataset( $table, &$wpdb ) {
@@ -176,10 +176,10 @@ class ConfigurationTest extends BaseTestCase {
             }
         }
         
-        $this->ludicrousdb->add_callback( 'determine_dataset' );
+        $this->fluxdb->add_callback( 'determine_dataset' );
         
-        $this->assertArrayHasKey( 'dataset', $this->ludicrousdb->ludicrous_callbacks );
-        $this->assertContains( 'determine_dataset', $this->ludicrousdb->ludicrous_callbacks['dataset'] );
+        $this->assertArrayHasKey( 'dataset', $this->fluxdb->ludicrous_callbacks );
+        $this->assertContains( 'determine_dataset', $this->fluxdb->ludicrous_callbacks['dataset'] );
     }
     
     /**
@@ -191,7 +191,7 @@ class ConfigurationTest extends BaseTestCase {
             'host'     => 'mysql-global:3306',
             'user'     => 'testuser',
             'password' => 'testpass',
-            'name'     => 'ludicrousdb_global',
+            'name'     => 'fluxdb_global',
             'dataset'  => 'global',
             'write'    => 1,
             'read'     => 1,
@@ -202,22 +202,22 @@ class ConfigurationTest extends BaseTestCase {
             'host'     => 'mysql-blog:3306',
             'user'     => 'testuser',
             'password' => 'testpass',
-            'name'     => 'ludicrousdb_blog',
+            'name'     => 'fluxdb_blog',
             'dataset'  => 'blog',
             'write'    => 1,
             'read'     => 1,
         ];
         
-        $this->ludicrousdb->add_database( $global_config );
-        $this->ludicrousdb->add_database( $blog_config );
+        $this->fluxdb->add_database( $global_config );
+        $this->fluxdb->add_database( $blog_config );
         
-        $this->assertArrayHasKey( 'global', $this->ludicrousdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'blog', $this->ludicrousdb->ludicrous_servers );
+        $this->assertArrayHasKey( 'global', $this->fluxdb->ludicrous_servers );
+        $this->assertArrayHasKey( 'blog', $this->fluxdb->ludicrous_servers );
         
         // Each dataset should have its own servers
         $this->assertNotEquals(
-            $this->ludicrousdb->ludicrous_servers['global'],
-            $this->ludicrousdb->ludicrous_servers['blog']
+            $this->fluxdb->ludicrous_servers['global'],
+            $this->fluxdb->ludicrous_servers['blog']
         );
     }
     
@@ -225,11 +225,11 @@ class ConfigurationTest extends BaseTestCase {
      * Test table-specific dataset routing
      */
     public function test_table_specific_routing(): void {
-        $this->ludicrousdb->add_table( 'users_dataset', 'wp_users' );
-        $this->ludicrousdb->add_table( 'posts_dataset', 'wp_posts' );
+        $this->fluxdb->add_table( 'users_dataset', 'wp_users' );
+        $this->fluxdb->add_table( 'posts_dataset', 'wp_posts' );
         
-        $this->assertEquals( 'users_dataset', $this->ludicrousdb->ludicrous_tables['wp_users'] );
-        $this->assertEquals( 'posts_dataset', $this->ludicrousdb->ludicrous_tables['wp_posts'] );
+        $this->assertEquals( 'users_dataset', $this->fluxdb->ludicrous_tables['wp_users'] );
+        $this->assertEquals( 'posts_dataset', $this->fluxdb->ludicrous_tables['wp_posts'] );
     }
     
     /**
@@ -241,7 +241,7 @@ class ConfigurationTest extends BaseTestCase {
             'host'     => 'mysql-high:3306',
             'user'     => 'testuser',
             'password' => 'testpass',
-            'name'     => 'ludicrousdb_test',
+            'name'     => 'fluxdb_test',
             'dataset'  => 'global',
             'write'    => 1,
             'read'     => 1,
@@ -252,17 +252,17 @@ class ConfigurationTest extends BaseTestCase {
             'host'     => 'mysql-low:3306',
             'user'     => 'testuser',
             'password' => 'testpass',
-            'name'     => 'ludicrousdb_test',
+            'name'     => 'fluxdb_test',
             'dataset'  => 'global',
             'write'    => 2,
             'read'     => 2,
         ];
         
-        $this->ludicrousdb->add_database( $high_priority_config );
-        $this->ludicrousdb->add_database( $low_priority_config );
+        $this->fluxdb->add_database( $high_priority_config );
+        $this->fluxdb->add_database( $low_priority_config );
         
         // Should have servers in different priority groups
-        $write_servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $write_servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $this->assertArrayHasKey( 1, $write_servers );
         $this->assertArrayHasKey( 2, $write_servers );
         
@@ -291,11 +291,11 @@ class ConfigurationTest extends BaseTestCase {
             return 'should_not_execute';
         };
         
-        $this->ludicrousdb->add_callback( $callback1, 'test_group' );
-        $this->ludicrousdb->add_callback( $callback2, 'test_group' );
-        $this->ludicrousdb->add_callback( $callback3, 'test_group' );
+        $this->fluxdb->add_callback( $callback1, 'test_group' );
+        $this->fluxdb->add_callback( $callback2, 'test_group' );
+        $this->fluxdb->add_callback( $callback3, 'test_group' );
         
-        $result = $this->ludicrousdb->run_callbacks( 'test_group' );
+        $result = $this->fluxdb->run_callbacks( 'test_group' );
         
         $this->assertEquals( 'test_result', $result );
         $this->assertEquals( [ 'callback1', 'callback2' ], $callback_results );

@@ -1,6 +1,6 @@
 <?php
 /**
- * Tests for LudicrousDB connection management and failover functionality
+ * Tests for FluxDB connection management and failover functionality
  */
 
 use PHPUnit\Framework\TestCase;
@@ -8,16 +8,16 @@ use WorDBless\BaseTestCase;
 
 class ConnectionManagementTest extends BaseTestCase {
     
-    private LudicrousDB $ludicrousdb;
+    private FluxDB $fluxdb;
     
     protected function setUp(): void {
         parent::setUp();
-        $this->ludicrousdb = new LudicrousDB();
+        $this->fluxdb = new FluxDB();
         
         // Configure connection settings for testing
-        $this->ludicrousdb->max_connections = 10;
-        $this->ludicrousdb->check_tcp_responsiveness = true;
-        $this->ludicrousdb->reconnect_retries = 3;
+        $this->fluxdb->max_connections = 10;
+        $this->fluxdb->check_tcp_responsiveness = true;
+        $this->fluxdb->reconnect_retries = 3;
     }
     
     /**
@@ -25,19 +25,19 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_tcp_cache_functionality(): void {
         // Test TCP cache key generation
-        $reflection = new ReflectionClass($this->ludicrousdb);
+        $reflection = new ReflectionClass($this->fluxdb);
         $tcp_key_method = $reflection->getMethod('tcp_get_cache_key');
         $tcp_key_method->setAccessible(true);
         
-        $cache_key = $tcp_key_method->invoke($this->ludicrousdb, 'test-host', 3306);
+        $cache_key = $tcp_key_method->invoke($this->fluxdb, 'test-host', 3306);
         $this->assertEquals('test-host:3306', $cache_key);
         
         // Test with different ports
-        $cache_key = $tcp_key_method->invoke($this->ludicrousdb, 'localhost', 3307);
+        $cache_key = $tcp_key_method->invoke($this->fluxdb, 'localhost', 3307);
         $this->assertEquals('localhost:3307', $cache_key);
         
         // Test with socket (should handle appropriately)
-        $cache_key = $tcp_key_method->invoke($this->ludicrousdb, 'localhost', null);
+        $cache_key = $tcp_key_method->invoke($this->fluxdb, 'localhost', null);
         $this->assertEquals('localhost:', $cache_key);
     }
     
@@ -46,15 +46,15 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_tcp_responsiveness_configuration(): void {
         // Test initial state
-        $this->assertTrue($this->ludicrousdb->check_tcp_responsiveness);
+        $this->assertTrue($this->fluxdb->check_tcp_responsiveness);
         
         // Test disabling TCP checks
-        $this->ludicrousdb->check_tcp_responsiveness = false;
-        $this->assertFalse($this->ludicrousdb->check_tcp_responsiveness);
+        $this->fluxdb->check_tcp_responsiveness = false;
+        $this->assertFalse($this->fluxdb->check_tcp_responsiveness);
         
         // Test re-enabling
-        $this->ludicrousdb->check_tcp_responsiveness = true;
-        $this->assertTrue($this->ludicrousdb->check_tcp_responsiveness);
+        $this->fluxdb->check_tcp_responsiveness = true;
+        $this->assertTrue($this->fluxdb->check_tcp_responsiveness);
     }
     
     /**
@@ -62,11 +62,11 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_connection_timeout_configuration(): void {
         // Test default timeout from database_defaults
-        $expected_timeout = $this->ludicrousdb->database_defaults['timeout'];
+        $expected_timeout = $this->fluxdb->database_defaults['timeout'];
         $this->assertEquals(0.2, $expected_timeout);
         
         // Test custom timeout in database configuration
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'slow-server',
             'dataset' => 'global',
             'write' => 1,
@@ -74,7 +74,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'timeout' => 5.0  // 5 second timeout
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         $this->assertEquals(5.0, $server['timeout']);
     }
@@ -83,30 +83,30 @@ class ConnectionManagementTest extends BaseTestCase {
      * Test connection retry configuration
      */
     public function test_connection_retry_configuration(): void {
-        $this->assertEquals(3, $this->ludicrousdb->reconnect_retries);
+        $this->assertEquals(3, $this->fluxdb->reconnect_retries);
         
         // Test changing retry count
-        $this->ludicrousdb->reconnect_retries = 5;
-        $this->assertEquals(5, $this->ludicrousdb->reconnect_retries);
+        $this->fluxdb->reconnect_retries = 5;
+        $this->assertEquals(5, $this->fluxdb->reconnect_retries);
         
         // Test disabling retries
-        $this->ludicrousdb->reconnect_retries = 0;
-        $this->assertEquals(0, $this->ludicrousdb->reconnect_retries);
+        $this->fluxdb->reconnect_retries = 0;
+        $this->assertEquals(0, $this->fluxdb->reconnect_retries);
     }
     
     /**
      * Test max connections limiting
      */
     public function test_max_connections_limiting(): void {
-        $this->assertEquals(10, $this->ludicrousdb->max_connections);
+        $this->assertEquals(10, $this->fluxdb->max_connections);
         
         // Test changing max connections
-        $this->ludicrousdb->max_connections = 20;
-        $this->assertEquals(20, $this->ludicrousdb->max_connections);
+        $this->fluxdb->max_connections = 20;
+        $this->assertEquals(20, $this->fluxdb->max_connections);
         
         // Test unlimited connections (0 = unlimited)
-        $this->ludicrousdb->max_connections = 0;
-        $this->assertEquals(0, $this->ludicrousdb->max_connections);
+        $this->fluxdb->max_connections = 0;
+        $this->assertEquals(0, $this->fluxdb->max_connections);
     }
     
     /**
@@ -114,10 +114,10 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_open_connections_tracking(): void {
         // Initially no connections should be tracked
-        $this->assertIsArray($this->ludicrousdb->open_connections);
+        $this->assertIsArray($this->fluxdb->open_connections);
         
         // The array should be empty initially  
-        $this->assertEmpty($this->ludicrousdb->open_connections);
+        $this->assertEmpty($this->fluxdb->open_connections);
     }
     
     /**
@@ -125,8 +125,8 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_used_servers_tracking(): void {
         // Initially no servers should be marked as used
-        $this->assertIsArray($this->ludicrousdb->used_servers);
-        $this->assertEmpty($this->ludicrousdb->used_servers);
+        $this->assertIsArray($this->fluxdb->used_servers);
+        $this->assertEmpty($this->fluxdb->used_servers);
     }
     
     /**
@@ -143,12 +143,12 @@ class ConnectionManagementTest extends BaseTestCase {
         ];
         
         // Use reflection to access protected method
-        $reflection = new ReflectionClass($this->ludicrousdb);
+        $reflection = new ReflectionClass($this->fluxdb);
         if ($reflection->hasMethod('get_dbh_name')) {
             $dbh_method = $reflection->getMethod('get_dbh_name');
             $dbh_method->setAccessible(true);
             
-            $dbh_name = $dbh_method->invoke($this->ludicrousdb, $server_config);
+            $dbh_name = $dbh_method->invoke($this->fluxdb, $server_config);
             $this->assertIsString($dbh_name);
             $this->assertNotEmpty($dbh_name);
         } else {
@@ -162,7 +162,7 @@ class ConnectionManagementTest extends BaseTestCase {
      * Test socket connection configuration
      */
     public function test_socket_connection_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'localhost',
             'socket' => '/var/run/mysqld/mysqld.sock',
             'user' => 'testuser',
@@ -172,7 +172,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertEquals('localhost', $server['host']);
@@ -183,7 +183,7 @@ class ConnectionManagementTest extends BaseTestCase {
      * Test SSL connection configuration
      */
     public function test_ssl_connection_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'secure-host',
             'port' => 3306,
             'user' => 'testuser',
@@ -197,7 +197,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'ssl_ca' => '/path/to/ca-cert.pem',
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('ssl_key', $server);
@@ -212,7 +212,7 @@ class ConnectionManagementTest extends BaseTestCase {
      * Test persistent connections configuration
      */
     public function test_persistent_connections_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'persistent-host',
             'user' => 'testuser',
             'name' => 'testdb',
@@ -222,7 +222,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'persistent' => true,
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('persistent', $server);
@@ -233,7 +233,7 @@ class ConnectionManagementTest extends BaseTestCase {
      * Test connection charset configuration
      */
     public function test_connection_charset_configuration(): void {
-        $this->ludicrousdb->add_database([
+        $this->fluxdb->add_database([
             'host' => 'charset-host',
             'user' => 'testuser',
             'name' => 'testdb',
@@ -244,7 +244,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'collate' => 'utf8mb4_unicode_ci',
         ]);
         
-        $servers = $this->ludicrousdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('charset', $server);
@@ -258,14 +258,14 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_heartbeat_monitoring_configuration(): void {
         // Enable heartbeat checking
-        $this->ludicrousdb->check_dbh_heartbeats = true;
-        $this->assertTrue($this->ludicrousdb->check_dbh_heartbeats);
+        $this->fluxdb->check_dbh_heartbeats = true;
+        $this->assertTrue($this->fluxdb->check_dbh_heartbeats);
         
         // Test heartbeat tracking array initialization
-        if (!isset($this->ludicrousdb->dbhname_heartbeats)) {
-            $this->ludicrousdb->dbhname_heartbeats = [];
+        if (!isset($this->fluxdb->dbhname_heartbeats)) {
+            $this->fluxdb->dbhname_heartbeats = [];
         }
-        $this->assertIsArray($this->ludicrousdb->dbhname_heartbeats);
+        $this->assertIsArray($this->fluxdb->dbhname_heartbeats);
     }
     
     /**
@@ -281,17 +281,17 @@ class ConnectionManagementTest extends BaseTestCase {
             return ['host' => $host, 'wpdb_class' => get_class($wpdb)];
         };
         
-        $this->ludicrousdb->add_callback($error_callback, 'db_connection_error');
+        $this->fluxdb->add_callback($error_callback, 'db_connection_error');
         
-        $callbacks = $this->ludicrousdb->ludicrous_callbacks['db_connection_error'];
+        $callbacks = $this->fluxdb->ludicrous_callbacks['db_connection_error'];
         $this->assertContains($error_callback, $callbacks);
         
         // Test callback execution
-        $result = $this->ludicrousdb->run_callbacks('db_connection_error', 'test-host');
+        $result = $this->fluxdb->run_callbacks('db_connection_error', 'test-host');
         
         $this->assertIsArray($result);
         $this->assertEquals('test-host', $result['host']);
-        $this->assertEquals('LudicrousDB', $result['wpdb_class']);
+        $this->assertEquals('FluxDB', $result['wpdb_class']);
     }
     
     /**
@@ -299,14 +299,14 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_primary_database_dead_detection(): void {
         // Test initial state
-        $this->assertFalse($this->ludicrousdb->is_primary_dead());
+        $this->assertFalse($this->fluxdb->is_primary_dead());
         
         // Test with constant defined
         if (!defined('PRIMARY_DB_DEAD')) {
             define('PRIMARY_DB_DEAD', true);
         }
         
-        $this->assertTrue($this->ludicrousdb->is_primary_dead());
+        $this->assertTrue($this->fluxdb->is_primary_dead());
     }
     
     /**
@@ -314,15 +314,15 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_die_on_disconnect_configuration(): void {
         // Test default value (should be false based on source code)
-        $this->assertFalse($this->ludicrousdb->die_on_disconnect);
+        $this->assertFalse($this->fluxdb->die_on_disconnect);
         
         // Test enabling bailout on disconnect
-        $this->ludicrousdb->die_on_disconnect = true;
-        $this->assertTrue($this->ludicrousdb->die_on_disconnect);
+        $this->fluxdb->die_on_disconnect = true;
+        $this->assertTrue($this->fluxdb->die_on_disconnect);
         
         // Test disabling again
-        $this->ludicrousdb->die_on_disconnect = false;
-        $this->assertFalse($this->ludicrousdb->die_on_disconnect);
+        $this->fluxdb->die_on_disconnect = false;
+        $this->assertFalse($this->fluxdb->die_on_disconnect);
     }
     
     /**
@@ -330,13 +330,13 @@ class ConnectionManagementTest extends BaseTestCase {
      */
     public function test_connection_information_tracking(): void {
         // Test current database handle tracking
-        $this->assertNull($this->ludicrousdb->dbh);
+        $this->assertNull($this->fluxdb->dbh);
         
         // Test database name tracking
-        $this->assertEquals('', $this->ludicrousdb->dbname);
+        $this->assertEquals('', $this->fluxdb->dbname);
         
         // These properties should exist
-        $this->assertObjectHasProperty('dbh', $this->ludicrousdb);
-        $this->assertObjectHasProperty('dbname', $this->ludicrousdb);
+        $this->assertObjectHasProperty('dbh', $this->fluxdb);
+        $this->assertObjectHasProperty('dbname', $this->fluxdb);
     }
 }

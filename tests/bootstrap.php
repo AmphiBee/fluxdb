@@ -1,6 +1,6 @@
 <?php
 /**
- * PHPUnit bootstrap file for LudicrousDB
+ * PHPUnit bootstrap file for FluxDB
  */
 
 // Autoload vendor dependencies
@@ -39,11 +39,11 @@ Load::load();
 // Restore default error handler
 restore_error_handler();
 
-// Include LudicrousDB functions
-require_once __DIR__ . '/../ludicrousdb/includes/functions.php';
+// Include FluxDB functions
+require_once __DIR__ . '/../fluxdb/includes/functions.php';
 
 // Set default constants
 ldb_default_constants();
 
-// Now we can include the LudicrousDB class since wpdb is available through WorDBless
-require_once __DIR__ . '/../ludicrousdb/includes/class-ludicrousdb.php';
+// Now we can include the FluxDB class since wpdb is available through WorDBless
+require_once __DIR__ . '/../fluxdb/includes/class-fluxdb.php';
