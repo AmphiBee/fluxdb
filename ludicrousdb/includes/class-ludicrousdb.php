@@ -1270,7 +1270,7 @@ class LudicrousDB extends wpdb {
 	 * @return bool|mysqli|resource
 	 */
 	protected function single_db_connect( $dbhname, $host, $user, $password ) {
-		$tcp_cache_key = $host;
+		$tcp_cache_key  = $host;
 		$this->is_mysql = true;
 
 		// Check client flags
@@ -1295,7 +1295,7 @@ class LudicrousDB extends wpdb {
 			$port_or_socket = substr( $port_or_socket, 1 );
 
 			if ( 0 !== strpos( $port_or_socket, '/' ) ) {
-				$port = (int) $port_or_socket;
+				$port         = (int) $port_or_socket;
 				$maybe_socket = strstr( $port_or_socket, ':' );
 
 				if ( ! empty( $maybe_socket ) ) {
@@ -1860,7 +1860,7 @@ class LudicrousDB extends wpdb {
 		if ( $this->dbh_type_check( $this->dbh ) ) {
 			$this->last_error = mysqli_error( $this->dbh );
 		} else {
-			$this->last_error = __( 'Unable to retrieve the error message from MySQL' );
+			$this->last_error = __( 'Unable to retrieve the error message from MySQL', 'ludicrousdb' );
 		}
 
 		if ( ! empty( $this->last_error ) ) {
@@ -2458,9 +2458,9 @@ class LudicrousDB extends wpdb {
 		if (
 			empty( $dbhname )
 			||
-			empty( $this->check_dbh_heartbeats )
+			( empty( $this->check_dbh_heartbeats )
 			&&
-			in_array( mysqli_errno( $this->dbhs[ $dbhname ] ), array( 2006, 4031 ), true )
+			in_array( mysqli_errno( $this->dbhs[ $dbhname ] ), array( 2006, 4031 ), true ) )
 		) {
 			if ( empty( $this->check_dbh_heartbeats ) ) {
 				return false;

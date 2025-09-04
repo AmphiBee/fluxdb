@@ -33,6 +33,26 @@ LudicrousDB is a WordPress database drop-in plugin that extends the standard `wp
 
 ## Development Commands
 
+### Docker Environment
+```bash
+# Start development environment
+make dev-start
+
+# Run linting across all PHP versions
+make lint
+
+# Test on specific PHP version
+make test-php82
+make test-php83  
+make test-php84
+
+# Run full CI pipeline
+make ci
+
+# Stop environment
+make dev-stop
+```
+
 ### Code Quality
 ```bash
 # Run PHP CodeSniffer linting
@@ -44,15 +64,33 @@ vendor/bin/phpcs . -v
 composer run format
 # or
 vendor/bin/phpcbf . -v
+
+# Check PHP 8.2-8.4 compatibility
+make compatibility
 ```
 
 ### Dependencies
 ```bash
 # Install dependencies
 composer install
+# or via Docker
+make install
 
 # Update dependencies  
 composer update
+```
+
+### Database Testing
+```bash
+# Check database connections and replication
+make db-status
+
+# Connect to primary/replica databases
+make db-primary
+make db-replica
+
+# Test LudicrousDB functionality
+docker-compose exec php82 php scripts/test-connection.php
 ```
 
 ## Configuration

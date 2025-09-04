@@ -1,0 +1,159 @@
+version: '3.8'
+
+services:
+  # PHP 8.2 Development Environment
+  php82:
+    image: php:8.2-cli
+    container_name: ludicrousdb_php82
+    volumes:
+      - .:/app
+      - ./docker/php/conf.d/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+    working_dir: /app
+    command: >
+      sh -c "
+        apt-get update -qq &&
+        apt-get install -y -qq git unzip libzip-dev &&
+        docker-php-ext-install mysqli pdo_mysql zip &&
+        tail -f /dev/null
+      "
+    environment:
+      - PHP_VERSION=8.2
+
+  # PHP 8.3 Development Environment  
+  php83:
+    image: php:8.3-cli
+    container_name: ludicrousdb_php83
+    volumes:
+      - .:/app
+      - ./docker/php/conf.d/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+    working_dir: /app
+    command: >
+      sh -c "
+        apt-get update -qq &&
+        apt-get install -y -qq git unzip libzip-dev &&
+        docker-php-ext-install mysqli pdo_mysql zip &&
+        tail -f /dev/null
+      "
+    environment:
+      - PHP_VERSION=8.3
+
+  # PHP 8.4 Development Environment
+  php84:
+    image: php:8.4-cli
+    container_name: ludicrousdb_php84
+    volumes:
+      - .:/app
+      - ./docker/php/conf.d/custom.ini:/usr/local/etc/php/conf.d/custom.ini
+    working_dir: /app
+    command: >
+      sh -c "
+        apt-get update -qq &&
+        apt-get install -y -qq git unzip libzip-dev &&
+        docker-php-ext-install mysqli pdo_mysql zip &&
+        tail -f /dev/null
+      "
+    environment:
+      - PHP_VERSION=8.4
+
+  # MySQL Primary Server
+  mysql-primary:
+    image: mysql:8.0
+    container_name: ludicrousdb_mysql_primary
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: ludicrousdb_test
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: testpass
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_primary_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    command: --server-id=1 --log-bin=mysql-bin --binlog-format=ROW
+
+  # MySQL Replica Server
+  mysql-replica:
+    image: mysql:8.0
+    container_name: ludicrousdb_mysql_replica
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: ludicrousdb_test
+      MYSQL_USER: testuser
+      MYSQL_PASSWORD: testpass
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql_replica_data:/var/lib/mysql
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d
+    command: --server-id=2 --log-bin=mysql-bin --binlog-format=ROW --relay-log=relay-bin
+    depends_on:
+      - mysql-primary
+
+  # Redis for caching (optional)
+  redis:
+    image: redis:7-alpine
+    container_name: ludicrousdb_redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  # Composer service for dependency management
+  composer:
+    image: composer:2
+    container_name: ludicrousdb_composer
+    volumes:
+      - .:/app
+    working_dir: /app
+    profiles: ["tools"]
+
+  # PHPCS Linting service
+  lint:
+    build: ./docker/tools
+    container_name: ludicrousdb_lint
+    volumes:
+      - .:/app
+    working_dir: /app
+    profiles: ["tools"]
+    command: >
+      sh -c "
+        composer install --optimize-autoloader &&
+        vendor/bin/phpcs . -v
+      "
+
+  # PHP Code Beautifier and Fixer
+  format:
+    build: ./docker/tools
+    container_name: ludicrousdb_format
+    volumes:
+      - .:/app
+    working_dir: /app
+    profiles: ["tools"]
+    command: >
+      sh -c "
+        composer install --optimize-autoloader &&
+        vendor/bin/phpcbf . -v
+      "
+
+  # PHP Compatibility Checker for all PHP versions
+  compatibility:
+    build: ./docker/tools
+    container_name: ludicrousdb_compatibility
+    volumes:
+      - .:/app
+    working_dir: /app
+    profiles: ["tools"]
+    command: >
+      sh -c "
+        composer install --optimize-autoloader &&
+        vendor/bin/phpcs --standard=PHPCompatibilityWP --runtime-set testVersion 8.2-8.4 .
+      "
+
+volumes:
+  mysql_primary_data:
+  mysql_replica_data:
+  redis_data:
+
+networks:
+  default:
+    name: ludicrousdb_network
