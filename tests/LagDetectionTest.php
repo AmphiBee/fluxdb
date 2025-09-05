@@ -43,8 +43,8 @@ class LagDetectionTest extends BaseTestCase {
         $this->fluxdb->add_callback($lag_callback, 'get_lag');
         
         // Test callback is registered
-        $this->assertArrayHasKey('get_lag', $this->fluxdb->ludicrous_callbacks);
-        $this->assertContains($lag_callback, $this->fluxdb->ludicrous_callbacks['get_lag']);
+        $this->assertArrayHasKey('get_lag', $this->fluxdb->fluxdb_callbacks);
+        $this->assertContains($lag_callback, $this->fluxdb->fluxdb_callbacks['get_lag']);
         
         // Test callback execution returns lag values
         $lag1 = $this->fluxdb->run_callbacks('get_lag');
@@ -127,7 +127,7 @@ class LagDetectionTest extends BaseTestCase {
         ]);
         
         // Test that servers have correct lag thresholds
-        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['read'];
         
         // Both servers should be in priority group 1
         $this->assertArrayHasKey(1, $servers);
@@ -267,7 +267,7 @@ class LagDetectionTest extends BaseTestCase {
             // No lag_threshold specified, should use default
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['read'];
         $server = $servers[1][0];
         
         // Should inherit from database_defaults which gets set from default_lag_threshold
@@ -296,7 +296,7 @@ class LagDetectionTest extends BaseTestCase {
         
         // In a real implementation, the error should be caught and the next callback tried
         // For this test, we just verify the callbacks are registered
-        $callbacks = $this->fluxdb->ludicrous_callbacks['get_lag'];
+        $callbacks = $this->fluxdb->fluxdb_callbacks['get_lag'];
         $this->assertCount(2, $callbacks);
         $this->assertContains($error_callback, $callbacks);
         $this->assertContains($fallback_callback, $callbacks);
@@ -324,7 +324,7 @@ class LagDetectionTest extends BaseTestCase {
             'lag_threshold' => 15.0 // More relaxed
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['read'];
         
         // Check priority 1 server (fast replica)
         $this->assertArrayHasKey(1, $servers);

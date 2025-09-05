@@ -130,11 +130,11 @@ class ServerSelectionTest extends BaseTestCase {
         $this->fluxdb->add_table('users_dataset', 'wp_usermeta');
         
         // Test direct table mapping
-        $this->assertEquals('users_dataset', $this->fluxdb->ludicrous_tables['wp_users']);
-        $this->assertEquals('users_dataset', $this->fluxdb->ludicrous_tables['wp_usermeta']);
+        $this->assertEquals('users_dataset', $this->fluxdb->fluxdb_tables['wp_users']);
+        $this->assertEquals('users_dataset', $this->fluxdb->fluxdb_tables['wp_usermeta']);
         
         // Test table not mapped
-        $this->assertArrayNotHasKey('wp_posts', $this->fluxdb->ludicrous_tables);
+        $this->assertArrayNotHasKey('wp_posts', $this->fluxdb->fluxdb_tables);
     }
     
     /**
@@ -163,7 +163,7 @@ class ServerSelectionTest extends BaseTestCase {
             'read' => 3,
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         
         // Should have servers organized by priority
         $this->assertArrayHasKey(1, $servers);
@@ -213,8 +213,8 @@ class ServerSelectionTest extends BaseTestCase {
         // Don't add any FluxDB servers
         // The class should fall back to normal wpdb behavior
         
-        // Test that ludicrous_servers is empty
-        $this->assertEmpty($this->fluxdb->ludicrous_servers);
+        // Test that fluxdb_servers is empty
+        $this->assertEmpty($this->fluxdb->fluxdb_servers);
         
         // Test basic functionality still works (inherited from wpdb)
         $this->assertInstanceOf('wpdb', $this->fluxdb);
@@ -240,7 +240,7 @@ class ServerSelectionTest extends BaseTestCase {
         
         // Test that all datasets are configured
         foreach ($datasets as $dataset) {
-            $this->assertArrayHasKey($dataset, $this->fluxdb->ludicrous_servers);
+            $this->assertArrayHasKey($dataset, $this->fluxdb->fluxdb_servers);
         }
         
         // Add table mappings
@@ -250,9 +250,9 @@ class ServerSelectionTest extends BaseTestCase {
         $this->fluxdb->add_table('analytics', 'wp_analytics');
         
         // Test mappings
-        $this->assertEquals('users', $this->fluxdb->ludicrous_tables['wp_users']);
-        $this->assertEquals('logs', $this->fluxdb->ludicrous_tables['wp_logs']);
-        $this->assertEquals('analytics', $this->fluxdb->ludicrous_tables['wp_analytics']);
+        $this->assertEquals('users', $this->fluxdb->fluxdb_tables['wp_users']);
+        $this->assertEquals('logs', $this->fluxdb->fluxdb_tables['wp_logs']);
+        $this->assertEquals('analytics', $this->fluxdb->fluxdb_tables['wp_analytics']);
     }
     
     /**
@@ -267,7 +267,7 @@ class ServerSelectionTest extends BaseTestCase {
             'lag_threshold' => 10.0, // 10 seconds
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['read'];
         $replica_server = $servers[1][0]; // Priority 1, first server
         
         $this->assertEquals(10.0, $replica_server['lag_threshold']);
@@ -287,7 +287,7 @@ class ServerSelectionTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertEquals('/var/run/mysqld/mysqld.sock', $server['socket']);

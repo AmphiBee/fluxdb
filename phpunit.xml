@@ -12,7 +12,7 @@
          cacheDirectory=".phpunit.cache">
     
     <testsuites>
-        <testsuite name="LudicrousDB Test Suite">
+        <testsuite name="FluxDB Test Suite">
             <directory>tests</directory>
         </testsuite>
     </testsuites>
@@ -22,7 +22,7 @@
             <text outputFile="php://stdout"/>
         </report>
         <include>
-            <directory suffix=".php">./ludicrousdb</directory>
+            <directory suffix=".php">./fluxdb</directory>
         </include>
         <exclude>
             <directory>./vendor</directory>

@@ -32,17 +32,17 @@ class ConfigurationTest extends BaseTestCase {
         
         $this->fluxdb->add_database( $primary_config );
         
-        $this->assertArrayHasKey( 'global', $this->fluxdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'write', $this->fluxdb->ludicrous_servers['global'] );
-        $this->assertArrayHasKey( 'read', $this->fluxdb->ludicrous_servers['global'] );
+        $this->assertArrayHasKey( 'global', $this->fluxdb->fluxdb_servers );
+        $this->assertArrayHasKey( 'write', $this->fluxdb->fluxdb_servers['global'] );
+        $this->assertArrayHasKey( 'read', $this->fluxdb->fluxdb_servers['global'] );
         
         // Check write configuration
-        $write_servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $write_servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $this->assertIsArray( $write_servers );
         $this->assertArrayHasKey( 1, $write_servers );
         
         // Check read configuration
-        $read_servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $read_servers = $this->fluxdb->fluxdb_servers['global']['read'];
         $this->assertIsArray( $read_servers );
         $this->assertArrayHasKey( 1, $read_servers );
     }
@@ -65,7 +65,7 @@ class ConfigurationTest extends BaseTestCase {
         $this->fluxdb->add_database( $replica_config );
         
         // Check that replica is configured for read only
-        $read_servers = $this->fluxdb->ludicrous_servers['global']['read'];
+        $read_servers = $this->fluxdb->fluxdb_servers['global']['read'];
         $this->assertIsArray( $read_servers );
         $this->assertArrayHasKey( 1, $read_servers );
         
@@ -121,8 +121,8 @@ class ConfigurationTest extends BaseTestCase {
         
         $this->fluxdb->add_callback( 'get_lag_cache', 'get_lag_cache' );
         
-        $this->assertArrayHasKey( 'get_lag_cache', $this->fluxdb->ludicrous_callbacks );
-        $this->assertContains( 'get_lag_cache', $this->fluxdb->ludicrous_callbacks['get_lag_cache'] );
+        $this->assertArrayHasKey( 'get_lag_cache', $this->fluxdb->fluxdb_callbacks );
+        $this->assertContains( 'get_lag_cache', $this->fluxdb->fluxdb_callbacks['get_lag_cache'] );
     }
     
     /**
@@ -145,8 +145,8 @@ class ConfigurationTest extends BaseTestCase {
         
         $this->fluxdb->add_callback( 'get_lag', 'get_lag' );
         
-        $this->assertArrayHasKey( 'get_lag', $this->fluxdb->ludicrous_callbacks );
-        $this->assertContains( 'get_lag', $this->fluxdb->ludicrous_callbacks['get_lag'] );
+        $this->assertArrayHasKey( 'get_lag', $this->fluxdb->fluxdb_callbacks );
+        $this->assertContains( 'get_lag', $this->fluxdb->fluxdb_callbacks['get_lag'] );
     }
     
     /**
@@ -178,8 +178,8 @@ class ConfigurationTest extends BaseTestCase {
         
         $this->fluxdb->add_callback( 'determine_dataset' );
         
-        $this->assertArrayHasKey( 'dataset', $this->fluxdb->ludicrous_callbacks );
-        $this->assertContains( 'determine_dataset', $this->fluxdb->ludicrous_callbacks['dataset'] );
+        $this->assertArrayHasKey( 'dataset', $this->fluxdb->fluxdb_callbacks );
+        $this->assertContains( 'determine_dataset', $this->fluxdb->fluxdb_callbacks['dataset'] );
     }
     
     /**
@@ -211,13 +211,13 @@ class ConfigurationTest extends BaseTestCase {
         $this->fluxdb->add_database( $global_config );
         $this->fluxdb->add_database( $blog_config );
         
-        $this->assertArrayHasKey( 'global', $this->fluxdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'blog', $this->fluxdb->ludicrous_servers );
+        $this->assertArrayHasKey( 'global', $this->fluxdb->fluxdb_servers );
+        $this->assertArrayHasKey( 'blog', $this->fluxdb->fluxdb_servers );
         
         // Each dataset should have its own servers
         $this->assertNotEquals(
-            $this->fluxdb->ludicrous_servers['global'],
-            $this->fluxdb->ludicrous_servers['blog']
+            $this->fluxdb->fluxdb_servers['global'],
+            $this->fluxdb->fluxdb_servers['blog']
         );
     }
     
@@ -228,8 +228,8 @@ class ConfigurationTest extends BaseTestCase {
         $this->fluxdb->add_table( 'users_dataset', 'wp_users' );
         $this->fluxdb->add_table( 'posts_dataset', 'wp_posts' );
         
-        $this->assertEquals( 'users_dataset', $this->fluxdb->ludicrous_tables['wp_users'] );
-        $this->assertEquals( 'posts_dataset', $this->fluxdb->ludicrous_tables['wp_posts'] );
+        $this->assertEquals( 'users_dataset', $this->fluxdb->fluxdb_tables['wp_users'] );
+        $this->assertEquals( 'posts_dataset', $this->fluxdb->fluxdb_tables['wp_posts'] );
     }
     
     /**
@@ -262,7 +262,7 @@ class ConfigurationTest extends BaseTestCase {
         $this->fluxdb->add_database( $low_priority_config );
         
         // Should have servers in different priority groups
-        $write_servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $write_servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $this->assertArrayHasKey( 1, $write_servers );
         $this->assertArrayHasKey( 2, $write_servers );
         

@@ -1,4 +1,4 @@
--- Setup MySQL replication for LudicrousDB testing
+-- Setup MySQL replication for FluxDB testing
 -- This script runs on container startup
 
 -- Create replication user on primary
@@ -6,7 +6,7 @@ CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY 'replpass';
 GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
 
 -- Create test database and tables
-USE ludicrousdb_test;
+USE fluxdb_test;
 
 -- WordPress-style tables for testing
 CREATE TABLE IF NOT EXISTS wp_posts (
@@ -49,7 +49,7 @@ INSERT INTO wp_users (user_login, user_email, user_registered) VALUES
 ('testuser2', 'test2@example.com', NOW());
 
 INSERT INTO wp_posts (post_author, post_date, post_title, post_content, post_status) VALUES
-(1, NOW(), 'Test Post 1', 'This is a test post for LudicrousDB', 'publish'),
+(1, NOW(), 'Test Post 1', 'This is a test post for FluxDB', 'publish'),
 (2, NOW(), 'Test Post 2', 'Another test post for database replication', 'publish');
 
 FLUSH PRIVILEGES;

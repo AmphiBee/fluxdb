@@ -49,7 +49,7 @@ class ErrorHandlingTest extends BaseTestCase {
         $this->fluxdb->add_callback($error_callback, 'db_connection_error');
         
         // Test callback registration
-        $callbacks = $this->fluxdb->ludicrous_callbacks['db_connection_error'];
+        $callbacks = $this->fluxdb->fluxdb_callbacks['db_connection_error'];
         $this->assertContains($error_callback, $callbacks);
         
         // Test callback execution
@@ -200,7 +200,7 @@ class ErrorHandlingTest extends BaseTestCase {
             'timeout' => 0.1  // Very short timeout
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertEquals(0.1, $server['timeout']);
@@ -253,7 +253,7 @@ class ErrorHandlingTest extends BaseTestCase {
             'read' => 3,
         ]);
         
-        $write_servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $write_servers = $this->fluxdb->fluxdb_servers['global']['write'];
         
         // Should have servers in priority order
         $this->assertArrayHasKey(1, $write_servers);
@@ -330,7 +330,7 @@ class ErrorHandlingTest extends BaseTestCase {
         $empty_ldb = new FluxDB();
         
         // No servers configured - should still be functional wpdb
-        $this->assertEmpty($empty_ldb->ludicrous_servers);
+        $this->assertEmpty($empty_ldb->fluxdb_servers);
         $this->assertInstanceOf('wpdb', $empty_ldb);
         
         // Basic wpdb functionality should still work

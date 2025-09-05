@@ -3,7 +3,7 @@
 
 # Default target
 help: ## Show this help message
-	@echo "LudicrousDB Development Environment"
+	@echo "FluxDB Development Environment"
 	@echo "Usage: make [target]"
 	@echo ""
 	@echo "Available targets:"
@@ -90,10 +90,10 @@ test-unit-all: test test-php83-unit test-php84-unit ## Run PHPUnit tests on all 
 
 # Database operations
 db-primary: ## Connect to primary MySQL database
-	docker-compose exec mysql-primary mysql -u testuser -ptestpass ludicrousdb_test
+	docker-compose exec mysql-primary mysql -u testuser -ptestpass fluxdb_test
 
 db-replica: ## Connect to replica MySQL database
-	docker-compose exec mysql-replica mysql -u testuser -ptestpass ludicrousdb_test
+	docker-compose exec mysql-replica mysql -u testuser -ptestpass fluxdb_test
 
 db-status: ## Show MySQL replication status
 	@echo "=== Primary Status ==="

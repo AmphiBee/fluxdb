@@ -69,7 +69,7 @@ class FluxDB extends wpdb {
 	 *
 	 * @var array Default empty array.
 	 */
-	public $ludicrous_servers = array();
+	public $fluxdb_servers = array();
 
 	/**
 	 * Database tables.
@@ -78,7 +78,7 @@ class FluxDB extends wpdb {
 	 *
 	 * @var array Default empty array.
 	 */
-	public $ludicrous_tables = array();
+	public $fluxdb_tables = array();
 
 	/**
 	 * Callbacks.
@@ -87,7 +87,7 @@ class FluxDB extends wpdb {
 	 *
 	 * @var array Default empty array.
 	 */
-	public $ludicrous_callbacks = array();
+	public $fluxdb_callbacks = array();
 
 	/**
 	 * Custom callback to save debug info in $this->queries.
@@ -513,12 +513,12 @@ class FluxDB extends wpdb {
 
 		// Maybe add database to array of write's
 		if ( ! empty( $write ) ) {
-			$this->ludicrous_servers[ $dataset ]['write'][ $write ][] = $db;
+			$this->fluxdb_servers[ $dataset ]['write'][ $write ][] = $db;
 		}
 
 		// Maybe add database to array of read's
 		if ( ! empty( $read ) ) {
-			$this->ludicrous_servers[ $dataset ]['read'][ $read ][] = $db;
+			$this->fluxdb_servers[ $dataset ]['read'][ $read ][] = $db;
 		}
 	}
 
@@ -531,7 +531,7 @@ class FluxDB extends wpdb {
 	 * @param string $table    Table name.
 	 */
 	public function add_table( $dataset, $table ) {
-		$this->ludicrous_tables[ $table ] = $dataset;
+		$this->fluxdb_tables[ $table ] = $dataset;
 	}
 
 	/**
@@ -545,7 +545,7 @@ class FluxDB extends wpdb {
 	 * @param string   $group    Key name of dataset.
 	 */
 	public function add_callback( $callback, $group = 'dataset' ) {
-		$this->ludicrous_callbacks[ $group ][] = $callback;
+		$this->fluxdb_callbacks[ $group ][] = $callback;
 	}
 
 	/**
@@ -651,9 +651,9 @@ class FluxDB extends wpdb {
 		if (
 			empty( $group )
 			||
-			! isset( $this->ludicrous_callbacks[ $group ] )
+			! isset( $this->fluxdb_callbacks[ $group ] )
 			||
-			! is_array( $this->ludicrous_callbacks[ $group ] )
+			! is_array( $this->fluxdb_callbacks[ $group ] )
 		) {
 			return;
 		}
@@ -668,7 +668,7 @@ class FluxDB extends wpdb {
 		}
 
 		// Loop through callbacks
-		foreach ( $this->ludicrous_callbacks[ $group ] as $func ) {
+		foreach ( $this->fluxdb_callbacks[ $group ] as $func ) {
 
 			// Run callback
 			$result = call_user_func_array( $func, $args );
@@ -708,8 +708,8 @@ class FluxDB extends wpdb {
 		$this->last_table = $this->table;
 
 		// Use current table with no callback results
-		if ( isset( $this->ludicrous_tables[ $this->table ] ) ) {
-			$dataset               = $this->ludicrous_tables[ $this->table ];
+		if ( isset( $this->fluxdb_tables[ $this->table ] ) ) {
+			$dataset               = $this->fluxdb_tables[ $this->table ];
 			$this->callback_result = null;
 
 			// Run callbacks and either extract or update dataset
@@ -740,7 +740,7 @@ class FluxDB extends wpdb {
 
 		$this->run_callbacks( 'dataset_found', $dataset );
 
-		if ( empty( $this->ludicrous_servers ) ) {
+		if ( empty( $this->fluxdb_servers ) ) {
 
 			// Return early dbh if already set
 			if ( $this->dbh_type_check( $this->dbh ) ) {
@@ -918,18 +918,18 @@ class FluxDB extends wpdb {
 		}
 
 		// Bail if no servers available for table/dataset/operation
-		if ( empty( $this->ludicrous_servers[ $dataset ][ $operation ] ) ) {
+		if ( empty( $this->fluxdb_servers[ $dataset ][ $operation ] ) ) {
 			return $this->bail( "No databases available with {$this->table} ({$dataset})" );
 		}
 
 		// Put the operations in order by key
-		ksort( $this->ludicrous_servers[ $dataset ][ $operation ] );
+		ksort( $this->fluxdb_servers[ $dataset ][ $operation ] );
 
 		// Make a list of at least $this->reconnect_retries connections to try,
 		// repeating as necessary.
 		$servers = array();
 		do {
-			foreach ( $this->ludicrous_servers[ $dataset ][ $operation ] as $group => $items ) {
+			foreach ( $this->fluxdb_servers[ $dataset ][ $operation ] as $group => $items ) {
 				$keys = array_keys( $items );
 
 				shuffle( $keys );
@@ -967,7 +967,7 @@ class FluxDB extends wpdb {
 				$key   = $group_key['key'];
 
 				// $host, $port, $user, $password, $name, $write, $read, $timeout, $lag_threshold
-				$db_config     = $this->ludicrous_servers[ $dataset ][ $operation ][ $group ][ $key ];
+				$db_config     = $this->fluxdb_servers[ $dataset ][ $operation ][ $group ][ $key ];
 				$host          = $db_config['host'];
 				$port          = $db_config['port'];
 				$user          = $db_config['user'];

@@ -74,7 +74,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'timeout' => 5.0  // 5 second timeout
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         $this->assertEquals(5.0, $server['timeout']);
     }
@@ -172,7 +172,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'read' => 1,
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertEquals('localhost', $server['host']);
@@ -197,7 +197,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'ssl_ca' => '/path/to/ca-cert.pem',
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('ssl_key', $server);
@@ -222,7 +222,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'persistent' => true,
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('persistent', $server);
@@ -244,7 +244,7 @@ class ConnectionManagementTest extends BaseTestCase {
             'collate' => 'utf8mb4_unicode_ci',
         ]);
         
-        $servers = $this->fluxdb->ludicrous_servers['global']['write'];
+        $servers = $this->fluxdb->fluxdb_servers['global']['write'];
         $server = $servers[1][0];
         
         $this->assertArrayHasKey('charset', $server);
@@ -283,7 +283,7 @@ class ConnectionManagementTest extends BaseTestCase {
         
         $this->fluxdb->add_callback($error_callback, 'db_connection_error');
         
-        $callbacks = $this->fluxdb->ludicrous_callbacks['db_connection_error'];
+        $callbacks = $this->fluxdb->fluxdb_callbacks['db_connection_error'];
         $this->assertContains($error_callback, $callbacks);
         
         // Test callback execution

@@ -54,11 +54,11 @@ class FluxDBTest extends BaseTestCase {
         
         $fluxdb->add_database( $db_config );
         
-        // Check if the database was added to ludicrous_servers
-        $this->assertNotEmpty( $fluxdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'global', $fluxdb->ludicrous_servers );
-        $this->assertArrayHasKey( 'write', $fluxdb->ludicrous_servers['global'] );
-        $this->assertArrayHasKey( 'read', $fluxdb->ludicrous_servers['global'] );
+        // Check if the database was added to fluxdb_servers
+        $this->assertNotEmpty( $fluxdb->fluxdb_servers );
+        $this->assertArrayHasKey( 'global', $fluxdb->fluxdb_servers );
+        $this->assertArrayHasKey( 'write', $fluxdb->fluxdb_servers['global'] );
+        $this->assertArrayHasKey( 'read', $fluxdb->fluxdb_servers['global'] );
     }
     
     /**
@@ -69,8 +69,8 @@ class FluxDBTest extends BaseTestCase {
         
         $fluxdb->add_table( 'users_dataset', 'wp_users' );
         
-        $this->assertArrayHasKey( 'wp_users', $fluxdb->ludicrous_tables );
-        $this->assertEquals( 'users_dataset', $fluxdb->ludicrous_tables['wp_users'] );
+        $this->assertArrayHasKey( 'wp_users', $fluxdb->fluxdb_tables );
+        $this->assertEquals( 'users_dataset', $fluxdb->fluxdb_tables['wp_users'] );
     }
     
     /**
@@ -85,9 +85,9 @@ class FluxDBTest extends BaseTestCase {
         
         $fluxdb->add_callback( $callback, 'dataset' );
         
-        $this->assertArrayHasKey( 'dataset', $fluxdb->ludicrous_callbacks );
-        $this->assertIsArray( $fluxdb->ludicrous_callbacks['dataset'] );
-        $this->assertContains( $callback, $fluxdb->ludicrous_callbacks['dataset'] );
+        $this->assertArrayHasKey( 'dataset', $fluxdb->fluxdb_callbacks );
+        $this->assertIsArray( $fluxdb->fluxdb_callbacks['dataset'] );
+        $this->assertContains( $callback, $fluxdb->fluxdb_callbacks['dataset'] );
     }
     
     /**

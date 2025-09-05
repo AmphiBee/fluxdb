@@ -166,13 +166,13 @@ class QueryRoutingTest extends BaseTestCase {
         $this->fluxdb->add_table('logs', 'wp_logs');
         
         // Test that tables are mapped to correct datasets
-        $this->assertEquals('users', $this->fluxdb->ludicrous_tables['wp_users']);
-        $this->assertEquals('users', $this->fluxdb->ludicrous_tables['wp_usermeta']);
-        $this->assertEquals('logs', $this->fluxdb->ludicrous_tables['wp_logs']);
+        $this->assertEquals('users', $this->fluxdb->fluxdb_tables['wp_users']);
+        $this->assertEquals('users', $this->fluxdb->fluxdb_tables['wp_usermeta']);
+        $this->assertEquals('logs', $this->fluxdb->fluxdb_tables['wp_logs']);
         
         // Test that appropriate servers are configured
-        $this->assertArrayHasKey('users', $this->fluxdb->ludicrous_servers);
-        $this->assertArrayHasKey('logs', $this->fluxdb->ludicrous_servers);
+        $this->assertArrayHasKey('users', $this->fluxdb->fluxdb_servers);
+        $this->assertArrayHasKey('logs', $this->fluxdb->fluxdb_servers);
     }
     
     /**
