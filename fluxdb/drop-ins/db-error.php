@@ -5,8 +5,8 @@
  * Description:       An advanced database interface for WordPress that supports replication, fail-over, load balancing, and partitioning.
  * Author:            Triple J Software, Inc.
  * License:           GPL v2 or later
- * Plugin URI:        https://github.com/stuttter/fluxdb
- * Author URI:        https://github.com/stuttter/fluxdb/graphs/contributors
+ * Plugin URI:        https://github.com/AmphiBee/fluxdb
+ * Author URI:        https://github.com/AmphiBee/fluxdb/graphs/contributors
  * License URI:       https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain:       fluxdb
  * Requires PHP:      7.4
