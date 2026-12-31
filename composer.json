@@ -1,7 +1,7 @@
 {
   "name": "amphibee/fluxdb",
   "description": "FluxDB is a database class that supports replication, failover, load balancing, & partitioning, based on Automattic's HyperDB drop-in.",
-  "homepage": "https://github.com/stuttter/fluxdb",
+  "homepage": "https://github.com/AmphiBee/fluxdb",
   "type": "wordpress-plugin",
   "license": "GPL-2.0-or-later",
   "authors": [
@@ -19,8 +19,8 @@
     }
   ],
   "support": {
-    "issues": "https://github.com/stuttter/fluxdb/issues",
-    "source": "https://github.com/stuttter/fluxdb"
+    "issues": "https://github.com/AmphiBee/fluxdb/issues",
+    "source": "https://github.com/AmphiBee/fluxdb"
   },
   "require": {
     "php": ">=8.2",

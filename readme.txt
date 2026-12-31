@@ -2,7 +2,7 @@
 Contributors:      johnjamesjacoby, spacedmonkey
 Author:            Triple J Software, Inc.
 Author URI:        https://jjj.software
-Plugin URI:        https://github.com/stuttter/fluxdb/
+Plugin URI:        https://github.com/AmphiBee/fluxdb/
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 License:           GPLv2 or later
 Tags:              database, mysql, performance, scaling, wpdb
